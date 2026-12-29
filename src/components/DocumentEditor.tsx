@@ -1,5 +1,5 @@
-import type { TextElement } from "@dotforge/core";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { documentFields, fillDocument, type TextElement } from "@dotforge/core";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   createTextElement,
   downloadDocument,
@@ -8,10 +8,26 @@ import {
   openDocument,
   resizeDocument,
 } from "../lib/dotforge";
+import {
+  findHeaderRow,
+  openSpreadsheet,
+  readTable,
+  type Sheet,
+  type Spreadsheet,
+} from "../lib/spreadsheet";
 import ArtboardRenderer from "./ArtboardRenderer";
 import MainMenu from "./layout/MainMenu";
 import PropertiesPanel from "./layout/PropertiesPanel";
 import ShapesToolbar, { type Tool } from "./layout/ShapesToolbar";
+import SpreadsheetPanel from "./layout/SpreadsheetPanel";
+
+/** The open spreadsheet, and the part of it on the label. */
+interface OpenSpreadsheet {
+  file: Spreadsheet;
+  sheetIndex: number;
+  headerRow: number;
+  rowIndex: number;
+}
 
 export default function DocumentEditor({
   doc: initialDoc,
@@ -23,6 +39,17 @@ export default function DocumentEditor({
   const [activeTool, setActiveTool] = useState<Tool>("select");
   const [dirty, setDirty] = useState(false);
   const [fileName, setFileName] = useState(downloadName("untitled"));
+
+  const [spreadsheet, setSpreadsheet] = useState<OpenSpreadsheet | null>(null);
+
+  const sheet = spreadsheet?.file.sheets[spreadsheet.sheetIndex];
+  const headerRow = spreadsheet?.headerRow ?? 0;
+  const table = useMemo(
+    () => (sheet ? readTable(sheet, headerRow) : null),
+    [sheet, headerRow],
+  );
+  const row = table?.rows[spreadsheet?.rowIndex ?? 0];
+  const filled = row ? fillDocument(doc, row) : doc;
 
   const selected = doc.elements.find((el) => el.id === selectedId) ?? null;
 
@@ -48,11 +75,21 @@ export default function DocumentEditor({
     setSelectedId((current) => (current === id ? null : current));
   }
 
-  function handleAddTextElement(x: number, y: number) {
-    const newEl = createTextElement(x, y);
+  function handleAddTextElement(x: number, y: number, text?: string) {
+    const newEl = createTextElement(x, y, text);
     updateDoc((prev) => ({ ...prev, elements: [...prev.elements, newEl] }));
     setSelectedId(newEl.id);
     setActiveTool("select");
+  }
+
+  function handleInsertField(name: string) {
+    const field = `{{${name}}}`;
+    if (selected) {
+      const text = selected.text === "" ? field : `${selected.text} ${field}`;
+      handleChangeElement(selected.id, { text });
+    } else {
+      handleAddTextElement(doc.width / 2, doc.height / 2, field);
+    }
   }
 
   function handleResize(width: number, height: number) {
@@ -85,12 +122,31 @@ export default function DocumentEditor({
     }
   }
 
+  function showSheet(file: Spreadsheet, sheetIndex: number) {
+    setSpreadsheet({
+      file,
+      sheetIndex,
+      headerRow: findHeaderRow(file.sheets[sheetIndex] as Sheet),
+      rowIndex: 0,
+    });
+  }
+
+  async function handleOpenSpreadsheet(file: File) {
+    try {
+      showSheet(await openSpreadsheet(file), 0);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      window.alert(`Failed to open ${file.name}: ${message}`);
+    }
+  }
+
   function handleKeyDown(e: KeyboardEvent) {
     const target = e.target as HTMLElement | null;
     if (
       target &&
       (target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
         target.isContentEditable)
     ) {
       return;
@@ -141,6 +197,7 @@ export default function DocumentEditor({
     <div class="df-editor">
       <ArtboardRenderer
         doc={doc}
+        filled={filled}
         selectedId={selectedId}
         onSelect={setSelectedId}
         onResize={handleResize}
@@ -149,7 +206,11 @@ export default function DocumentEditor({
         activeTool={activeTool}
       />
 
-      <MainMenu onDownload={handleDownload} onUploadFile={handleUploadFile} />
+      <MainMenu
+        onDownload={handleDownload}
+        onUploadFile={handleUploadFile}
+        onOpenSpreadsheet={handleOpenSpreadsheet}
+      />
 
       <div class="df-float-top-center">
         <ShapesToolbar activeTool={activeTool} onSelectTool={setActiveTool} />
@@ -159,6 +220,29 @@ export default function DocumentEditor({
             "Click the page to place text, or press Enter to drop it in the center"}
         </div>
       </div>
+
+      {spreadsheet && table && (
+        <SpreadsheetPanel
+          spreadsheet={spreadsheet.file}
+          sheetIndex={spreadsheet.sheetIndex}
+          headerRow={spreadsheet.headerRow}
+          columns={table.columns}
+          missing={documentFields(doc).filter(
+            (name) => !table.columns.includes(name),
+          )}
+          rowIndex={spreadsheet.rowIndex}
+          rowCount={table.rows.length}
+          onSelectSheet={(index) => showSheet(spreadsheet.file, index)}
+          onChangeHeaderRow={(index) =>
+            setSpreadsheet({ ...spreadsheet, headerRow: index, rowIndex: 0 })
+          }
+          onSelectRow={(index) =>
+            setSpreadsheet({ ...spreadsheet, rowIndex: index })
+          }
+          onInsertField={handleInsertField}
+          onClose={() => setSpreadsheet(null)}
+        />
+      )}
 
       {selected && (
         <PropertiesPanel

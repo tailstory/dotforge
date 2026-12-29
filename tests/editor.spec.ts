@@ -18,8 +18,12 @@ function textTool(page: Page) {
   return page.getByRole("button", { name: "Text", exact: true });
 }
 
+function labelInput(page: Page) {
+  return page.locator('input[type="file"][accept*=".dotforge"]');
+}
+
 async function openFile(page: Page, name: string, contents: unknown) {
-  await page.locator('input[type="file"]').setInputFiles({
+  await labelInput(page).setInputFiles({
     name,
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(contents)),
@@ -234,7 +238,7 @@ test("download/upload round-trips the document", async ({ page }) => {
   expect(doc.elements[0].text).toBe("Round trip");
 
   // Re-upload the same file and confirm the document loads.
-  await page.locator('input[type="file"]').setInputFiles({
+  await labelInput(page).setInputFiles({
     name: "roundtrip.dotforge",
     mimeType: "application/json",
     buffer: Buffer.from(raw),
@@ -248,7 +252,7 @@ test("malformed upload shows an error and keeps the editor alive", async ({
   page,
 }) => {
   const dialogPromise = page.waitForEvent("dialog");
-  await page.locator('input[type="file"]').setInputFiles({
+  await labelInput(page).setInputFiles({
     name: "broken.dotforge",
     mimeType: "application/json",
     buffer: Buffer.from('{"width":10,"height":10,"elements":[null]}'),

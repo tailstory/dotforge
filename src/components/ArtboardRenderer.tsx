@@ -21,6 +21,7 @@ const NUDGE_DIRECTIONS: Record<string, [number, number]> = {
 
 export default function ArtboardRenderer({
   doc,
+  filled,
   selectedId,
   onSelect,
   onResize,
@@ -29,6 +30,8 @@ export default function ArtboardRenderer({
   activeTool,
 }: {
   doc: EditorDocument;
+  /** The same label with its fields filled in, which is what shows. */
+  filled: EditorDocument;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onResize: (width: number, height: number) => void;
@@ -198,13 +201,13 @@ export default function ArtboardRenderer({
             cursor: activeTool === "text" ? "crosshair" : undefined,
           }}
         >
-          {doc.elements.map((el) => (
+          {filled.elements.map((el, i) => (
             // biome-ignore lint/a11y/useSemanticElements: A native button cannot host mm-positioned, draggable artboard content; role="button" + tabIndex + key handlers provide the equivalent semantics.
             <div
               key={el.id}
               role="button"
               tabIndex={0}
-              aria-label={`Text element: ${el.text}`}
+              aria-label={`Text element: ${el.text || doc.elements[i]?.text}`}
               class={`df-element${selectedId === el.id ? " is-selected" : ""}`}
               onPointerDown={(e) => handleElementPointerDown(e, el)}
               onKeyDown={(e) => handleElementKeyDown(e, el)}

@@ -16,6 +16,7 @@ npm run build
 
 - `src/components/DocumentEditor.tsx` holds the open label and every change to it. The components around it draw it and report what was done.
 - `src/lib/dotforge.ts` creates, reads and saves labels.
+- `src/lib/spreadsheet.ts` reads a CSV or Excel file into rows of text.
 - `src/lib/theme.ts` and `src/styles/themes.css` are the themes.
 - `tests/` drives the editor in a browser.
 - `cloudflare.config.ts` is the Worker: its domain, bindings and logging.
@@ -25,6 +26,7 @@ npm run build
 - **Labels stay in the browser.** The page is prerendered, and nothing a person makes is sent anywhere.
 - **The file format belongs to `@dotforge/core`.** A change to what a `.dotforge` file holds, or what counts as a valid one, starts there. The `id` on an element is the editor's own.
 - **A file is opened with `openDocument`**, and one it refuses leaves the open label as it was.
+- **A spreadsheet is read as it looks.** A price, a date or a leading zero reaches the label the way the spreadsheet shows it.
 - **Measurements are millimetres.**
 - **A theme is a class in `themes.css`**, and no other file holds a theme's colors. The script in `BaseLayout.astro` sets the saved class before the first paint, as `applyTheme` in `src/lib/theme.ts` does later.
 - **What the browser does, the browser does:** the menu is a popover, and the themes are radio buttons.

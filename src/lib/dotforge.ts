@@ -48,15 +48,6 @@ export function createBarcodeElement(
   };
 }
 
-/** Where an element goes on the label, on screen and in print. */
-export function elementStyle(el: EditorElement) {
-  return {
-    left: `${el.x}mm`,
-    top: `${el.y}mm`,
-    ...(el.type === "text" && { fontSize: `${el.fontSize}mm` }),
-  };
-}
-
 /** The document a fresh editor opens with. */
 export function sampleDocument(): EditorDocument {
   return {

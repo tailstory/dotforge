@@ -5,11 +5,8 @@ import type {
   TargetedPointerEvent,
 } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
-import {
-  type EditorDocument,
-  type EditorElement,
-  elementStyle,
-} from "../lib/dotforge";
+import type { EditorDocument, EditorElement } from "../lib/dotforge";
+import { elementStyle } from "../lib/elementStyle";
 import ElementContent from "./ElementContent";
 import type { Tool } from "./layout/ShapesToolbar";
 import NumberField from "./NumberField";

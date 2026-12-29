@@ -1,5 +1,5 @@
-import type { EditorDocument } from "../lib/dotforge";
-import { elementStyle } from "../lib/dotforge";
+import { type EditorDocument, elementStyle } from "../lib/dotforge";
+import ElementContent from "./ElementContent";
 
 /** Labels laid out for the printer, one to a page of the label's own size. */
 export default function PrintedLabels({
@@ -21,7 +21,7 @@ export default function PrintedLabels({
         >
           {label.elements.map((el) => (
             <div key={el.id} class="df-element" style={elementStyle(el)}>
-              {el.text}
+              <ElementContent element={el} />
             </div>
           ))}
         </div>

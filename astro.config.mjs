@@ -25,8 +25,12 @@ export default defineConfig({
   vite: {
     // Vite only finds these while a page is in use, and then restarts the
     // server or reloads the page under it.
-    optimizeDeps: { include: ["hucre"] },
-    ssr: { optimizeDeps: { include: ["preact", "preact/devtools"] } },
+    optimizeDeps: { include: ["bwip-js/browser", "hucre"] },
+    ssr: {
+      optimizeDeps: {
+        include: ["bwip-js/browser", "preact", "preact/devtools"],
+      },
+    },
     define: {
       __GIT_COMMIT_HASH__: JSON.stringify(getGitCommitHash()),
     },

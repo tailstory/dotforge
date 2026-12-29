@@ -9,6 +9,7 @@ export default function SpreadsheetPanel({
   headerRow,
   columns,
   missing,
+  badRows,
   rowIndex,
   rowCount,
   onSelectSheet,
@@ -27,6 +28,8 @@ export default function SpreadsheetPanel({
   columns: string[];
   /** Fields on the label that no column fills. */
   missing: string[];
+  /** Rows whose value cannot be made into a barcode. */
+  badRows: number[];
   rowIndex: number;
   rowCount: number;
   onSelectSheet: (index: number) => void;
@@ -79,8 +82,26 @@ export default function SpreadsheetPanel({
       </div>
 
       {/* Always rendered so screen readers announce it as it changes. */}
-      <div class="df-sheet-missing" aria-live="polite">
-        {missing.length > 0 && `No column for ${missing.join(", ")}`}
+      <div class="df-sheet-problems" aria-live="polite">
+        {missing.length > 0 && <p>No column for {missing.join(", ")}</p>}
+        {badRows[0] !== undefined && (
+          <p>
+            {badRows.length === 1
+              ? "1 row has a barcode that can't be made. "
+              : `${badRows.length} rows have a barcode that can't be made. `}
+            <button
+              type="button"
+              class="df-link-btn"
+              onClick={() =>
+                onSelectRow(
+                  badRows.find((row) => row > rowIndex) ?? badRows[0] ?? 0,
+                )
+              }
+            >
+              Show {badRows.length === 1 ? "it" : "next"}
+            </button>
+          </p>
+        )}
       </div>
 
       <label class="df-field">

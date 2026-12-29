@@ -1,11 +1,12 @@
-import { type LucideIcon, MousePointer2, Type } from "lucide-preact";
+import { Barcode, type LucideIcon, MousePointer2, Type } from "lucide-preact";
 import ToolbarIcon from "../ToolbarIcon";
 
-export type Tool = "select" | "text";
+export type Tool = "select" | "text" | "barcode";
 
 const tools: { id: Tool; label: string; icon: LucideIcon }[] = [
   { id: "select", label: "Select", icon: MousePointer2 },
   { id: "text", label: "Text", icon: Type },
+  { id: "barcode", label: "Barcode", icon: Barcode },
 ];
 
 export default function ShapesToolbar({

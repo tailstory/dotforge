@@ -10,6 +10,7 @@ import {
   type EditorElement,
   elementStyle,
 } from "../lib/dotforge";
+import ElementContent from "./ElementContent";
 import type { Tool } from "./layout/ShapesToolbar";
 import NumberField from "./NumberField";
 
@@ -30,7 +31,7 @@ export default function ArtboardRenderer({
   onSelect,
   onResize,
   onMoveElement,
-  onAddTextElement,
+  onAddElement,
   activeTool,
 }: {
   doc: EditorDocument;
@@ -40,7 +41,7 @@ export default function ArtboardRenderer({
   onSelect: (id: string | null) => void;
   onResize: (width: number, height: number) => void;
   onMoveElement: (id: string, x: number, y: number) => void;
-  onAddTextElement: (x: number, y: number) => void;
+  onAddElement: (x: number, y: number) => void;
   activeTool: Tool;
 }) {
   const paperRef = useRef<HTMLDivElement | null>(null);
@@ -53,11 +54,12 @@ export default function ArtboardRenderer({
     moved: boolean;
   } | null>(null);
 
-  // Enter places text while the text tool is on, but on a button it presses
+  // Enter places something while a tool for it is on, but on a button it presses
   // that button. Leave the toolbar for the paper so Enter means the label. A
   // layout effect, so focus has moved before the next key.
   useLayoutEffect(() => {
-    if (activeTool === "text") paperRef.current?.focus({ preventScroll: true });
+    if (activeTool !== "select")
+      paperRef.current?.focus({ preventScroll: true });
   }, [activeTool]);
 
   /** Millimetres per CSS pixel at the paper's rendered size. */
@@ -154,10 +156,10 @@ export default function ArtboardRenderer({
 
   function handleCanvasClick(e: TargetedMouseEvent<HTMLDivElement>) {
     const target = e.target as Element;
-    if (activeTool === "text" && paperRef.current?.contains(target)) {
+    if (activeTool !== "select" && paperRef.current?.contains(target)) {
       // On an element too, so text can go on top of existing text.
       const { x, y } = clientToMm(e.clientX, e.clientY);
-      onAddTextElement(x, y);
+      onAddElement(x, y);
     } else if (!target.closest(".df-element, .df-page-size")) {
       onSelect(null);
     }
@@ -202,7 +204,7 @@ export default function ArtboardRenderer({
           style={{
             width: `${doc.width}mm`,
             height: `${doc.height}mm`,
-            cursor: activeTool === "text" ? "crosshair" : undefined,
+            cursor: activeTool !== "select" ? "crosshair" : undefined,
           }}
         >
           {filled.elements.map((el, i) => (
@@ -211,7 +213,7 @@ export default function ArtboardRenderer({
               key={el.id}
               role="button"
               tabIndex={0}
-              aria-label={`Text element: ${el.text || doc.elements[i]?.text}`}
+              aria-label={`${el.type === "text" ? "Text element" : "Barcode"}: ${el.text || doc.elements[i]?.text}`}
               class={`df-element${selectedId === el.id ? " is-selected" : ""}`}
               onPointerDown={(e) => handleElementPointerDown(e, el)}
               onKeyDown={(e) => handleElementKeyDown(e, el)}
@@ -225,7 +227,7 @@ export default function ArtboardRenderer({
                 cursor: activeTool === "select" ? "move" : undefined,
               }}
             >
-              {el.text}
+              <ElementContent element={el} />
             </div>
           ))}
         </div>

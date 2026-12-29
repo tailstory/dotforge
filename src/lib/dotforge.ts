@@ -1,8 +1,8 @@
 import {
   type DotforgeDocument,
+  type LabelElement,
   parseDocument,
   serializeDocument,
-  type TextElement,
 } from "@dotforge/core";
 
 export const DOTFORGE_FILE_EXTENSION = ".dotforge";
@@ -12,11 +12,11 @@ export const DOTFORGE_MIME_TYPE = "application/json";
 const EDGE_MARGIN_MM = 5;
 
 /**
- * A TextElement with the stable identity the editor needs for list keys and
+ * An element with the stable identity the editor needs for list keys and
  * lookups. The id is editor-local; the .dotforge format tolerates it via its
  * index signature, so round-tripping through files preserves identity.
  */
-export type EditorElement = TextElement & { id: string };
+export type EditorElement = LabelElement & { id: string };
 
 export interface EditorDocument extends DotforgeDocument {
   elements: EditorElement[];
@@ -30,12 +30,30 @@ export function createTextElement(
   return { id: crypto.randomUUID(), type: "text", x, y, text, fontSize: 3 };
 }
 
+/** A barcode at a size that prints and scans well at 203 dots per inch. */
+export function createBarcodeElement(
+  x: number,
+  y: number,
+  text = "012345678905",
+): EditorElement {
+  return {
+    id: crypto.randomUUID(),
+    type: "barcode",
+    x,
+    y,
+    text,
+    format: "upca",
+    barWidth: 0.375,
+    height: 12,
+  };
+}
+
 /** Where an element goes on the label, on screen and in print. */
 export function elementStyle(el: EditorElement) {
   return {
     left: `${el.x}mm`,
     top: `${el.y}mm`,
-    fontSize: `${el.fontSize}mm`,
+    ...(el.type === "text" && { fontSize: `${el.fontSize}mm` }),
   };
 }
 
@@ -49,7 +67,7 @@ export function sampleDocument(): EditorDocument {
 }
 
 /** Give every element an id of its own. */
-function withIds(elements: TextElement[]): EditorElement[] {
+function withIds(elements: LabelElement[]): EditorElement[] {
   const used = new Set<string>();
   return elements.map((el) => {
     const id =
@@ -82,8 +100,7 @@ export function resizeDocument(
 /** Read a file for editing. Throws what is wrong when it is not a label. */
 export function openDocument(text: string): EditorDocument {
   const doc = parseDocument(text);
-  // Text is all the editor draws.
-  const elements = withIds(doc.elements as TextElement[]);
+  const elements = withIds(doc.elements);
   return resizeDocument({ ...doc, elements }, doc.width, doc.height);
 }
 

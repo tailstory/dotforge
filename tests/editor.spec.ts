@@ -48,6 +48,16 @@ async function openMenu(page: Page) {
   await expect(menuItem(page, "Open…")).toBeVisible();
 }
 
+function settings(page: Page) {
+  return page.getByRole("dialog", { name: "Settings" });
+}
+
+async function openSettings(page: Page) {
+  await openMenu(page);
+  await menuItem(page, "Settings…").click();
+  await expect(settings(page)).toBeVisible();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   // Astro strips the `ssr` attribute from an island once it hydrates.
@@ -266,7 +276,7 @@ test("malformed upload shows an error and keeps the editor alive", async ({
 });
 
 test("theme selection applies and persists across reload", async ({ page }) => {
-  await openMenu(page);
+  await openSettings(page);
   await page.getByTitle("Dark").click();
   await expect(page.locator("html")).toHaveClass(/theme-dark/);
   await page.reload();
@@ -278,7 +288,7 @@ test("an unknown stored theme follows the system", async ({ page }) => {
     localStorage.setItem("dotforge-theme", "definitely-not-a-theme"),
   );
   await page.reload();
-  await openMenu(page);
+  await openSettings(page);
   await expect(page.getByRole("radio", { name: "System" })).toBeChecked();
 });
 
@@ -293,7 +303,7 @@ test("the system theme follows light and dark", async ({ page }) => {
   await expect.poll(canvas).not.toBe(light);
 
   // A chosen theme stays put.
-  await openMenu(page);
+  await openSettings(page);
   await page.getByTitle("Light").click();
   expect(await canvas()).toBe(light);
   // The browser's bar matches the page.
@@ -317,12 +327,16 @@ test("main menu is keyboard operable", async ({ page }) => {
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(menuItem(page, "Open…")).toBeFocused();
+  await menuItem(page, "Settings…").focus();
+  await page.keyboard.press("Enter");
+  await expect(menuItem(page, "Open…")).not.toBeVisible();
+  await expect(settings(page)).toBeFocused();
   await page.getByRole("radio", { name: "System" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
   await expect(page.locator("html")).toHaveClass(/theme-light/);
   await page.keyboard.press("Escape");
-  await expect(menuItem(page, "Open…")).not.toBeVisible();
+  await expect(settings(page)).not.toBeVisible();
   await expect(trigger).toBeFocused();
 });
 

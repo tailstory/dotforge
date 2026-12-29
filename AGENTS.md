@@ -26,7 +26,8 @@ npm run build
 - **The file format belongs to `@dotforge/core`.** A change to what a `.dotforge` file holds starts there. The `id` on an element is the editor's own.
 - **An uploaded file goes through `parseDocument`**, and one it refuses leaves the open label as it was.
 - **Measurements are millimetres.**
-- **The script in `BaseLayout.astro` sets the theme before the first paint**, so it repeats `applyResolvedTheme` from `src/lib/theme.ts`. Change both together. The colors in `theme.ts` match each theme's `--bg` in `themes.css`.
+- **A theme is a class in `themes.css`**, and no other file holds a theme's colors. The script in `BaseLayout.astro` sets the saved class before the first paint, as `applyTheme` in `src/lib/theme.ts` does later.
+- **What the browser does, the browser does:** the menu is a popover, and the themes are radio buttons.
 - **A control works from the keyboard** and has a name a screen reader can say.
 - **Tests find things the way a person does**, by role and label.
 - **This repository is public.** It names no customer or private system.

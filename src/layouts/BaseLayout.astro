@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import "../styles/themes.css";
 import DebugBanner from "../components/debug/DebugBanner.astro";
-import { THEME_STORAGE_KEY, themeColors } from "../lib/theme";
+import { THEME_STORAGE_KEY } from "../lib/theme";
 
 interface Props {
   pageTitle?: string;
@@ -15,46 +15,25 @@ const {
 } = Astro.props;
 ---
 
-<html lang="en" class="no-transition">
+<html lang="en">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content={themeColors.light} />
+        <meta name="theme-color" />
         <meta name="description" content={description} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={description} />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <title>{pageTitle}</title>
-        <script is:inline define:vars={{ themeColors, storageKey: THEME_STORAGE_KEY }}>
-            // Pre-paint theme bootstrap. Mirrors applyResolvedTheme in
-            // src/lib/theme.ts (which cannot be imported from an inline
-            // script) — keep the two in sync.
-            (function() {
-                var saved = null;
-                try {
-                    saved = localStorage.getItem(storageKey);
-                } catch {
-                    // Site storage is blocked: follow the system.
-                }
-                var resolved;
-                // Own-property check: a truthy lookup would accept inherited
-                // keys like "toString" from a crafted localStorage value.
-                if (saved && Object.prototype.hasOwnProperty.call(themeColors, saved)) {
-                    resolved = saved;
-                } else {
-                    // "system", unset, or a stale/unknown value.
-                    var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-                    resolved = prefersDark ? "dark" : "light";
-                }
-                document.documentElement.className = "no-transition theme-" + resolved;
-                var meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) meta.setAttribute("content", themeColors[resolved]);
-                requestAnimationFrame(function() {
-                    requestAnimationFrame(function() {
-                        document.documentElement.classList.remove("no-transition");
-                    });
-                });
-            })();
+        <script is:inline define:vars={{ storageKey: THEME_STORAGE_KEY }}>
+            // Set the saved theme before the first paint, as applyTheme does.
+            // Without a theme class the page follows the system.
+            try {
+                const theme = localStorage.getItem(storageKey);
+                document.documentElement.className = `theme-${theme}`;
+            } catch {
+                // Site storage is blocked.
+            }
         </script>
     </head>
 

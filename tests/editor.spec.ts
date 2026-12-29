@@ -30,9 +30,13 @@ function textElement(text: string, x: number, y: number) {
   return { type: "text", text, x, y, fontSize: 5 };
 }
 
+function menuItem(page: Page, name: string) {
+  return page.getByRole("button", { name });
+}
+
 async function openMenu(page: Page) {
   await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("menu", { name: "Main menu" })).toBeVisible();
+  await expect(menuItem(page, "Open…")).toBeVisible();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -213,7 +217,7 @@ test("download/upload round-trips the document", async ({ page }) => {
 
   const downloadPromise = page.waitForEvent("download");
   await openMenu(page);
-  await page.getByRole("menuitem", { name: "Download .dotforge" }).click();
+  await menuItem(page, "Download .dotforge").click();
   const download = await downloadPromise;
   const path = await download.path();
   const fs = await import("node:fs/promises");
@@ -254,22 +258,40 @@ test("malformed upload shows an error and keeps the editor alive", async ({
 
 test("theme selection applies and persists across reload", async ({ page }) => {
   await openMenu(page);
-  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await page.getByTitle("Dark").click();
   await expect(page.locator("html")).toHaveClass(/theme-dark/);
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/theme-dark/);
 });
 
-test("garbage stored theme falls back to a valid theme", async ({ page }) => {
-  // "toString" exercises the prototype-chain hole: a plain `in` /
-  // truthy-lookup check would accept it as a theme id.
-  for (const garbage of ["definitely-not-a-theme", "toString", "__proto__"]) {
-    await page.evaluate((value) => {
-      localStorage.setItem("dotforge-theme", value);
-    }, garbage);
-    await page.reload();
-    await expect(page.locator("html")).toHaveClass(/theme-(light|dark)$/);
-  }
+test("an unknown stored theme follows the system", async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem("dotforge-theme", "definitely-not-a-theme"),
+  );
+  await page.reload();
+  await openMenu(page);
+  await expect(page.getByRole("radio", { name: "System" })).toBeChecked();
+});
+
+test("the system theme follows light and dark", async ({ page }) => {
+  const canvas = () =>
+    page
+      .locator("html")
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+  await page.emulateMedia({ colorScheme: "light" });
+  const light = await canvas();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(canvas).not.toBe(light);
+
+  // A chosen theme stays put.
+  await openMenu(page);
+  await page.getByTitle("Light").click();
+  expect(await canvas()).toBe(light);
+  // The browser's bar matches the page.
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    light,
+  );
 });
 
 test("text tool shows a placement hint", async ({ page }) => {
@@ -285,16 +307,13 @@ test("main menu is keyboard operable", async ({ page }) => {
   const trigger = page.getByRole("button", { name: "Menu" });
   await trigger.focus();
   await page.keyboard.press("Enter");
-  // Opening focuses the first item; arrows move through the rest.
-  await expect(page.getByRole("menuitem", { name: "Open…" })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(
-    page.getByRole("menuitem", { name: "Download .dotforge" }),
-  ).toBeFocused();
-  await page.keyboard.press("End");
-  await expect(page.getByRole("menuitem", { name: "Artboard" })).toBeFocused();
+  await expect(menuItem(page, "Open…")).toBeFocused();
+  await page.getByRole("radio", { name: "System" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(page.locator("html")).toHaveClass(/theme-light/);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu", { name: "Main menu" })).not.toBeVisible();
+  await expect(menuItem(page, "Open…")).not.toBeVisible();
   await expect(trigger).toBeFocused();
 });
 
@@ -305,7 +324,7 @@ test("keys pressed in the menu leave the selection alone", async ({ page }) => {
   // Neither reaches the editor's window shortcuts while the menu has focus.
   await page.keyboard.press("Delete");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu", { name: "Main menu" })).not.toBeVisible();
+  await expect(menuItem(page, "Open…")).not.toBeVisible();
   await expect(sampleElement(page)).toBeVisible();
   await expect(propertiesPanel(page)).toBeVisible();
 });
@@ -313,7 +332,7 @@ test("keys pressed in the menu leave the selection alone", async ({ page }) => {
 test("clicking outside the menu closes it", async ({ page }) => {
   await openMenu(page);
   await paper(page).click({ position: { x: 5, y: 5 } });
-  await expect(page.getByRole("menu", { name: "Main menu" })).not.toBeVisible();
+  await expect(menuItem(page, "Open…")).not.toBeVisible();
 });
 
 test("opening a file asks before losing unsaved changes", async ({ page }) => {
@@ -350,7 +369,7 @@ test("a downloaded file keeps the name it was opened under", async ({
   ).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
   await openMenu(page);
-  await page.getByText("Download .dotforge").click();
+  await menuItem(page, "Download .dotforge").click();
   expect((await downloadPromise).suggestedFilename()).toBe("shipping.dotforge");
 });
 
@@ -400,7 +419,7 @@ test("Enter presses a button while the text tool is on", async ({ page }) => {
   await textTool(page).click();
   await page.getByRole("button", { name: "Menu" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Download .dotforge")).toBeVisible();
+  await expect(menuItem(page, "Download .dotforge")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Text element: Text" }),
   ).toHaveCount(0);

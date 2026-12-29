@@ -149,11 +149,7 @@ export default function DocumentEditor({
         activeTool={activeTool}
       />
 
-      <MainMenu
-        activeModule="artboard"
-        onDownload={handleDownload}
-        onUploadFile={handleUploadFile}
-      />
+      <MainMenu onDownload={handleDownload} onUploadFile={handleUploadFile} />
 
       <div class="df-float-top-center">
         <ShapesToolbar activeTool={activeTool} onSelectTool={setActiveTool} />

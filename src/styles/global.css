@@ -388,6 +388,21 @@ input {
   color: var(--text);
 }
 
+.df-primary-btn {
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  background: var(--accent);
+  color: var(--panel);
+}
+.df-primary-btn:focus-visible {
+  outline-offset: 2px;
+}
+.df-primary-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 /* The open spreadsheet, across from the text properties. */
 .df-sheet-panel {
   position: fixed;
@@ -561,5 +576,31 @@ input {
   .df-danger-btn svg {
     width: 20px;
     height: 20px;
+  }
+}
+
+/* Print: the labels and nothing else, one to a page. */
+.df-print {
+  display: none;
+}
+@media print {
+  html,
+  body {
+    overflow: visible;
+    background: none;
+  }
+  body > :not(.df-print) {
+    display: none;
+  }
+  .df-print {
+    display: block;
+  }
+  .df-print-page {
+    position: relative;
+    overflow: hidden;
+    break-inside: avoid;
+  }
+  .df-print-page + .df-print-page {
+    break-before: page;
   }
 }

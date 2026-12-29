@@ -1,4 +1,5 @@
 import { documentFields, fillDocument, type TextElement } from "@dotforge/core";
+import { render } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   createTextElement,
@@ -9,6 +10,7 @@ import {
   resizeDocument,
 } from "../lib/dotforge";
 import {
+  copiesOf,
   findHeaderRow,
   openSpreadsheet,
   readTable,
@@ -20,6 +22,7 @@ import MainMenu from "./layout/MainMenu";
 import PropertiesPanel from "./layout/PropertiesPanel";
 import ShapesToolbar, { type Tool } from "./layout/ShapesToolbar";
 import SpreadsheetPanel from "./layout/SpreadsheetPanel";
+import PrintedLabels from "./PrintedLabels";
 
 /** The open spreadsheet, and the part of it on the label. */
 interface OpenSpreadsheet {
@@ -27,6 +30,8 @@ interface OpenSpreadsheet {
   sheetIndex: number;
   headerRow: number;
   rowIndex: number;
+  /** The column that says how many of each to print. Without one, it is 1. */
+  copiesColumn: string | null;
 }
 
 export default function DocumentEditor({
@@ -50,6 +55,20 @@ export default function DocumentEditor({
   );
   const row = table?.rows[spreadsheet?.rowIndex ?? 0];
   const filled = row ? fillDocument(doc, row) : doc;
+
+  const copiesColumn = spreadsheet?.copiesColumn ?? null;
+  const copies = table?.rows.map((values) =>
+    copiesColumn === null ? 1 : copiesOf(values, copiesColumn),
+  ) ?? [1];
+  const labelCount = copies.reduce((sum, count) => sum + count, 0);
+
+  /** Every label to print, in the order of the rows. */
+  function labelsToPrint(): EditorDocument[] {
+    if (!table) return [doc];
+    return table.rows.flatMap((values, i) =>
+      Array(copies[i]).fill(fillDocument(doc, values)),
+    );
+  }
 
   const selected = doc.elements.find((el) => el.id === selectedId) ?? null;
 
@@ -128,6 +147,7 @@ export default function DocumentEditor({
       sheetIndex,
       headerRow: findHeaderRow(file.sheets[sheetIndex] as Sheet),
       rowIndex: 0,
+      copiesColumn: null,
     });
   }
 
@@ -184,6 +204,26 @@ export default function DocumentEditor({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // The browser asks for the pages itself, so its own print command prints
+  // the labels too.
+  const labelsToPrintRef = useRef(labelsToPrint);
+  labelsToPrintRef.current = labelsToPrint;
+  useEffect(() => {
+    const pages = document.createElement("div");
+    pages.className = "df-print";
+    document.body.appendChild(pages);
+    const fill = () =>
+      render(<PrintedLabels labels={labelsToPrintRef.current()} />, pages);
+    const empty = () => render(null, pages);
+    window.addEventListener("beforeprint", fill);
+    window.addEventListener("afterprint", empty);
+    return () => {
+      window.removeEventListener("beforeprint", fill);
+      window.removeEventListener("afterprint", empty);
+      pages.remove();
+    };
+  }, []);
+
   useEffect(() => {
     if (!dirty) return;
     function onBeforeUnload(e: BeforeUnloadEvent) {
@@ -210,6 +250,7 @@ export default function DocumentEditor({
         onDownload={handleDownload}
         onUploadFile={handleUploadFile}
         onOpenSpreadsheet={handleOpenSpreadsheet}
+        onPrint={() => window.print()}
       />
 
       <div class="df-float-top-center">
@@ -234,11 +275,22 @@ export default function DocumentEditor({
           rowCount={table.rows.length}
           onSelectSheet={(index) => showSheet(spreadsheet.file, index)}
           onChangeHeaderRow={(index) =>
-            setSpreadsheet({ ...spreadsheet, headerRow: index, rowIndex: 0 })
+            setSpreadsheet({
+              ...spreadsheet,
+              headerRow: index,
+              rowIndex: 0,
+              copiesColumn: null,
+            })
           }
           onSelectRow={(index) =>
             setSpreadsheet({ ...spreadsheet, rowIndex: index })
           }
+          copiesColumn={copiesColumn}
+          labelCount={labelCount}
+          onSelectCopiesColumn={(name) =>
+            setSpreadsheet({ ...spreadsheet, copiesColumn: name })
+          }
+          onPrint={() => window.print()}
           onInsertField={handleInsertField}
           onClose={() => setSpreadsheet(null)}
         />

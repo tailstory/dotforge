@@ -67,6 +67,12 @@ export function readTable(sheet: Sheet, headerRow: number) {
   return { columns: names.filter((name) => name !== ""), rows };
 }
 
+/** How many labels a row asks for in one of its columns. */
+export function copiesOf(row: SpreadsheetRow, column: string) {
+  const copies = Number(row[column]?.replaceAll(",", ""));
+  return copies > 0 ? Math.floor(copies) : 0;
+}
+
 /** A name that comes up again gets a number, so that each is a field. */
 function columnNames(cells: string[]) {
   const used = new Set<string>();

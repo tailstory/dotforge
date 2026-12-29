@@ -6,6 +6,9 @@ export const DOTFORGE_MIME_TYPE = "application/json";
 /** Largest artboard dimension (mm) accepted from uploaded files. */
 export const MAX_DIMENSION_MM = 10_000;
 
+/** How much of an element must stay reachable inside the page (mm). */
+const EDGE_MARGIN_MM = 5;
+
 /**
  * A TextElement with the stable identity the editor needs for list keys and
  * lookups. The id is editor-local; the .dotforge format tolerates it via its
@@ -34,11 +37,35 @@ export function sampleDocument(): EditorDocument {
   };
 }
 
-function withId(el: TextElement): EditorElement {
-  if (typeof el.id === "string" && el.id !== "") {
-    return el as EditorElement;
-  }
-  return { ...el, id: crypto.randomUUID() };
+/** Give every element an id of its own. */
+function withIds(elements: TextElement[]): EditorElement[] {
+  const used = new Set<string>();
+  return elements.map((el) => {
+    const id =
+      typeof el.id === "string" && el.id !== "" && !used.has(el.id)
+        ? el.id
+        : crypto.randomUUID();
+    used.add(id);
+    return { ...el, id };
+  });
+}
+
+/** Resize a page and bring anything left outside it back within reach. */
+export function resizeDocument(
+  doc: EditorDocument,
+  width: number,
+  height: number,
+): EditorDocument {
+  return {
+    ...doc,
+    width,
+    height,
+    elements: doc.elements.map((el) => ({
+      ...el,
+      x: Math.max(0, Math.min(el.x, width - EDGE_MARGIN_MM)),
+      y: Math.max(0, Math.min(el.y, height - EDGE_MARGIN_MM)),
+    })),
+  };
 }
 
 function isValidDimension(value: unknown): value is number {
@@ -82,18 +109,17 @@ export function parseDocument(text: string): EditorDocument {
   ) {
     throw new Error("Not a valid .dotforge file");
   }
-  return {
-    ...doc,
-    width: doc.width,
-    height: doc.height,
-    elements: doc.elements.map(withId),
-  };
+  const { width, height } = doc;
+  const elements = withIds(doc.elements);
+  return resizeDocument({ ...doc, width, height, elements }, width, height);
 }
 
-export function downloadDocument(
-  doc: DotforgeDocument,
-  filename = `untitled${DOTFORGE_FILE_EXTENSION}`,
-) {
+/** The name to save a label under, given the file it was opened from. */
+export function downloadName(opened: string) {
+  return opened.replace(/(\.dotforge|\.json)?$/i, DOTFORGE_FILE_EXTENSION);
+}
+
+export function downloadDocument(doc: DotforgeDocument, filename: string) {
   const blob = new Blob([serializeDocument(doc)], {
     type: DOTFORGE_MIME_TYPE,
   });

@@ -30,7 +30,12 @@ const {
             // src/lib/theme.ts (which cannot be imported from an inline
             // script) — keep the two in sync.
             (function() {
-                var saved = localStorage.getItem(storageKey);
+                var saved = null;
+                try {
+                    saved = localStorage.getItem(storageKey);
+                } catch {
+                    // Site storage is blocked: follow the system.
+                }
                 var resolved;
                 // Own-property check: a truthy lookup would accept inherited
                 // keys like "toString" from a crafted localStorage value.

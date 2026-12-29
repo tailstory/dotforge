@@ -26,6 +26,22 @@ export function isThemeId(value: string): value is ThemeId {
   return Object.hasOwn(themeColors, value);
 }
 
+/** The saved preference. Reading it throws when site storage is blocked. */
+export function readTheme(): string {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) ?? "system";
+  } catch {
+    return "system";
+  }
+}
+
+/** Without site storage the choice lasts until the page closes. */
+export function saveTheme(theme: string) {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {}
+}
+
 /**
  * Resolve a stored preference to a concrete theme. "system" and any
  * unknown/stale value fall back to the OS preference.

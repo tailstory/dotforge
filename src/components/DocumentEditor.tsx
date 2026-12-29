@@ -3,16 +3,15 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import {
   createTextElement,
   downloadDocument,
+  downloadName,
   type EditorDocument,
   parseDocument,
+  resizeDocument,
 } from "../lib/dotforge";
 import ArtboardRenderer from "./ArtboardRenderer";
 import MainMenu from "./layout/MainMenu";
 import PropertiesPanel from "./layout/PropertiesPanel";
 import ShapesToolbar, { type Tool } from "./layout/ShapesToolbar";
-
-/** How much of an element must stay reachable inside the paper (mm). */
-const EDGE_MARGIN_MM = 5;
 
 export default function DocumentEditor({
   doc: initialDoc,
@@ -23,6 +22,7 @@ export default function DocumentEditor({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<Tool>("select");
   const [dirty, setDirty] = useState(false);
+  const [fileName, setFileName] = useState(downloadName("untitled"));
 
   const selected = doc.elements.find((el) => el.id === selectedId) ?? null;
 
@@ -56,21 +56,11 @@ export default function DocumentEditor({
   }
 
   function handleResize(width: number, height: number) {
-    updateDoc((prev) => ({
-      ...prev,
-      width,
-      height,
-      // Keep every element reachable inside the new bounds.
-      elements: prev.elements.map((el) => ({
-        ...el,
-        x: Math.max(0, Math.min(el.x, width - EDGE_MARGIN_MM)),
-        y: Math.max(0, Math.min(el.y, height - EDGE_MARGIN_MM)),
-      })),
-    }));
+    updateDoc((prev) => resizeDocument(prev, width, height));
   }
 
   function handleDownload() {
-    downloadDocument(doc);
+    downloadDocument(doc, fileName);
     setDirty(false);
   }
 
@@ -78,7 +68,14 @@ export default function DocumentEditor({
     try {
       const text = await file.text();
       const loaded = parseDocument(text);
+      if (
+        dirty &&
+        !window.confirm(`Open ${file.name} and lose your unsaved changes?`)
+      ) {
+        return;
+      }
       setDoc(loaded);
+      setFileName(downloadName(file.name));
       setDirty(false);
       setSelectedId(null);
       setActiveTool("select");
@@ -99,10 +96,15 @@ export default function DocumentEditor({
       return;
     }
     if (e.key === "Escape") {
-      setSelectedId(null);
+      if (activeTool === "select") setSelectedId(null);
+      else setActiveTool("select");
       return;
     }
-    if (e.key === "Enter" && activeTool === "text") {
+    if (
+      e.key === "Enter" &&
+      activeTool === "text" &&
+      !target?.closest("button, a")
+    ) {
       // Keyboard route for placing text: drop it at the paper center.
       e.preventDefault();
       handleAddTextElement(doc.width / 2, doc.height / 2);
@@ -130,9 +132,6 @@ export default function DocumentEditor({
     if (!dirty) return;
     function onBeforeUnload(e: BeforeUnloadEvent) {
       e.preventDefault();
-      // Older Chromium/legacy browsers only show the prompt when
-      // returnValue is set; the string itself is ignored.
-      e.returnValue = "";
     }
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);

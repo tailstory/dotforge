@@ -14,6 +14,22 @@ function propertiesPanel(page: Page) {
   return page.getByRole("group", { name: "Text properties" });
 }
 
+function textTool(page: Page) {
+  return page.getByRole("button", { name: "Text", exact: true });
+}
+
+async function openFile(page: Page, name: string, contents: unknown) {
+  await page.locator('input[type="file"]').setInputFiles({
+    name,
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(contents)),
+  });
+}
+
+function textElement(text: string, x: number, y: number) {
+  return { type: "text", text, x, y, fontSize: 5 };
+}
+
 async function openMenu(page: Page) {
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("menu", { name: "Main menu" })).toBeVisible();
@@ -298,4 +314,129 @@ test("clicking outside the menu closes it", async ({ page }) => {
   await openMenu(page);
   await paper(page).click({ position: { x: 5, y: 5 } });
   await expect(page.getByRole("menu", { name: "Main menu" })).not.toBeVisible();
+});
+
+test("opening a file asks before losing unsaved changes", async ({ page }) => {
+  const other = {
+    width: 50,
+    height: 50,
+    elements: [textElement("Other", 5, 5)],
+  };
+  const edited = page.getByRole("button", { name: "Text element: Unsaved" });
+  const opened = page.getByRole("button", { name: "Text element: Other" });
+  await sampleElement(page).click();
+  await page.getByRole("textbox", { name: "Text" }).fill("Unsaved");
+
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await openFile(page, "other.dotforge", other);
+  await expect(edited).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await openFile(page, "other.dotforge", other);
+  await expect(opened).toBeVisible();
+  await expect(edited).not.toBeVisible();
+});
+
+test("a downloaded file keeps the name it was opened under", async ({
+  page,
+}) => {
+  await openFile(page, "shipping.dotforge", {
+    width: 50,
+    height: 50,
+    elements: [textElement("Ship", 5, 5)],
+  });
+  await expect(
+    page.getByRole("button", { name: "Text element: Ship" }),
+  ).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await openMenu(page);
+  await page.getByText("Download .dotforge").click();
+  expect((await downloadPromise).suggestedFilename()).toBe("shipping.dotforge");
+});
+
+test("text outside the page is brought back when a file opens", async ({
+  page,
+}) => {
+  await openFile(page, "lost.dotforge", {
+    width: 100,
+    height: 100,
+    elements: [textElement("Lost", 500, -500)],
+  });
+  const lost = page.getByRole("button", { name: "Text element: Lost" });
+  await lost.click();
+  await expect(propertiesPanel(page)).toBeVisible();
+});
+
+test("elements that share an id are edited apart", async ({ page }) => {
+  await openFile(page, "twins.dotforge", {
+    width: 100,
+    height: 100,
+    elements: [
+      { ...textElement("One", 5, 5), id: "same" },
+      { ...textElement("Two", 5, 40), id: "same" },
+    ],
+  });
+  await page.getByRole("button", { name: "Text element: One" }).click();
+  await page.getByRole("textbox", { name: "Text" }).fill("Changed");
+  await expect(
+    page.getByRole("button", { name: "Text element: Changed" }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "Text element: Two" }),
+  ).toBeVisible();
+});
+
+test("Enter places text once the text tool is on", async ({ page }) => {
+  await textTool(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(textTool(page)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Text element: Text" }),
+  ).toBeVisible();
+});
+
+test("Enter presses a button while the text tool is on", async ({ page }) => {
+  await textTool(page).click();
+  await page.getByRole("button", { name: "Menu" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Download .dotforge")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Text element: Text" }),
+  ).toHaveCount(0);
+});
+
+test("Escape leaves the text tool", async ({ page }) => {
+  await textTool(page).click();
+  await page.keyboard.press("Escape");
+  await expect(textTool(page)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a cancelled drag puts the element back", async ({ page }) => {
+  const el = sampleElement(page);
+  const before = await el.boundingBox();
+  if (!before) throw new Error("element has no bounding box");
+  await page.mouse.move(before.x + 10, before.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 70, before.y + 45, { steps: 5 });
+  expect(await el.boundingBox()).not.toEqual(before);
+  await el.dispatchEvent("pointercancel");
+  await expect.poll(() => el.boundingBox()).toEqual(before);
+  await page.mouse.up();
+  expect(await el.boundingBox()).toEqual(before);
+});
+
+test("the editor works when site storage is blocked", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Blocked", "SecurityError");
+      },
+    });
+  });
+  await page.reload();
+  await expect(async () => {
+    await sampleElement(page).click();
+    await expect(propertiesPanel(page)).toBeVisible({ timeout: 500 });
+  }).toPass();
 });

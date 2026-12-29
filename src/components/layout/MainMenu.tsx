@@ -1,4 +1,4 @@
-import { Download, FolderOpen, Menu } from "lucide-preact";
+import { Download, FolderOpen, Menu, Sheet } from "lucide-preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   applyTheme,
@@ -15,12 +15,15 @@ const MENU_ID = "df-menu";
 export default function MainMenu({
   onDownload,
   onUploadFile,
+  onOpenSpreadsheet,
 }: {
   onDownload: () => void;
   onUploadFile: (file: File) => void;
+  onOpenSpreadsheet: (file: File) => void;
 }) {
   const [theme, setTheme] = useState<ThemeId>("system");
   const fileRef = useRef<HTMLInputElement>(null);
+  const spreadsheetRef = useRef<HTMLInputElement>(null);
 
   // The page is built without knowing the saved theme.
   useEffect(() => {
@@ -60,6 +63,16 @@ export default function MainMenu({
         >
           <FolderOpen size={16} strokeWidth={1.5} aria-hidden="true" />
           Open…
+        </button>
+        <button
+          type="button"
+          class="df-menu-item"
+          popovertarget={MENU_ID}
+          popovertargetaction="hide"
+          onClick={() => spreadsheetRef.current?.click()}
+        >
+          <Sheet size={16} strokeWidth={1.5} aria-hidden="true" />
+          Open spreadsheet…
         </button>
         <button
           type="button"
@@ -117,6 +130,18 @@ export default function MainMenu({
           const input = e.currentTarget;
           const file = input.files?.[0];
           if (file) onUploadFile(file);
+          input.value = "";
+        }}
+      />
+      <input
+        ref={spreadsheetRef}
+        type="file"
+        accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xlsb,.xls,.ods"
+        style={{ display: "none" }}
+        onChange={(e) => {
+          const input = e.currentTarget;
+          const file = input.files?.[0];
+          if (file) onOpenSpreadsheet(file);
           input.value = "";
         }}
       />

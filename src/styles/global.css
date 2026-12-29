@@ -43,7 +43,8 @@ button,
   outline-offset: -2px;
 }
 /* Fields show focus with their accent edge instead. */
-input {
+input,
+select {
   color: inherit;
   font: inherit;
   outline: none;
@@ -120,6 +121,10 @@ input {
   height: var(--hit);
   justify-content: center;
   color: var(--icon);
+}
+.df-toolbar-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
 }
 .df-menu-trigger:has(+ :popover-open) .df-toolbar-btn {
   background: var(--button-hover);
@@ -228,6 +233,7 @@ input {
     color: var(--icon-hover);
   }
   .df-menu-item:hover,
+  .df-column-btn:hover,
   .df-swatch-btn:hover {
     background: var(--button-hover);
   }
@@ -284,6 +290,9 @@ input {
 }
 .df-element {
   position: absolute;
+  /* A field can be blank for one row, and still has to be found. */
+  min-width: 1em;
+  min-height: 1lh;
   padding: 1px 2px;
   color: black;
   font-family: sans-serif;
@@ -379,6 +388,74 @@ input {
   color: var(--text);
 }
 
+/* The open spreadsheet, across from the text properties. */
+.df-sheet-panel {
+  position: fixed;
+  top: var(--inset);
+  right: var(--inset);
+  z-index: 999;
+  width: 240px;
+  max-height: calc(100% - 2 * var(--inset));
+  padding: 12px;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+.df-sheet-title,
+.df-sheet-pager,
+.df-sheet-pager label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.df-sheet-title,
+.df-sheet-pager {
+  margin: -6px;
+}
+.df-sheet-title > span {
+  padding-left: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.df-sheet-title > button {
+  flex-shrink: 0;
+}
+.df-sheet-pager .df-input {
+  width: 64px;
+}
+.df-sheet-missing {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+.df-sheet-missing:empty {
+  display: none;
+}
+.df-sheet-panel > * {
+  flex-shrink: 0;
+}
+/* A long list of columns scrolls, so the rows stay in reach. */
+.df-sheet-panel > .df-sheet-columns {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  min-height: 120px;
+  margin: 0 -6px;
+  padding: 0;
+  overflow-y: auto;
+}
+.df-sheet-columns > .df-field {
+  padding: 0 6px;
+}
+.df-column-btn {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 4px 6px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
 .df-danger-btn {
   gap: 8px;
   height: 32px;
@@ -458,6 +535,14 @@ input {
     width: 84px;
     flex-shrink: 0;
   }
+  /* The spreadsheet sits beside the menu, as tall as its rows need. The
+     rest scrolls, to leave the label in view. */
+  .df-sheet-panel {
+    left: calc(var(--inset) + var(--hit) + 18px);
+    width: auto;
+    max-height: 128px;
+  }
+
   /* Taps don't need the hint, and it would sit under the sheet. */
   .df-hint,
   .df-props-panel hr,

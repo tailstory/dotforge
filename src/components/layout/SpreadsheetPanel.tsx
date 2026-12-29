@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, X } from "lucide-preact";
+import { ChevronLeft, ChevronRight, Printer, X } from "lucide-preact";
 import type { Spreadsheet } from "../../lib/spreadsheet";
 import NumberField from "../NumberField";
 import ToolbarIcon from "../ToolbarIcon";
@@ -14,6 +14,10 @@ export default function SpreadsheetPanel({
   onSelectSheet,
   onChangeHeaderRow,
   onSelectRow,
+  copiesColumn,
+  labelCount,
+  onSelectCopiesColumn,
+  onPrint,
   onInsertField,
   onClose,
 }: {
@@ -28,6 +32,10 @@ export default function SpreadsheetPanel({
   onSelectSheet: (index: number) => void;
   onChangeHeaderRow: (index: number) => void;
   onSelectRow: (index: number) => void;
+  copiesColumn: string | null;
+  labelCount: number;
+  onSelectCopiesColumn: (name: string | null) => void;
+  onPrint: () => void;
   onInsertField: (name: string) => void;
   onClose: () => void;
 }) {
@@ -74,6 +82,33 @@ export default function SpreadsheetPanel({
       <div class="df-sheet-missing" aria-live="polite">
         {missing.length > 0 && `No column for ${missing.join(", ")}`}
       </div>
+
+      <label class="df-field">
+        Copies
+        <select
+          class="df-input"
+          value={copiesColumn ?? ""}
+          onChange={(e) => onSelectCopiesColumn(e.currentTarget.value || null)}
+        >
+          <option value="">One of each</option>
+          {columns.map((name) => (
+            <option key={name} value={name}>
+              From {name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <button
+        type="button"
+        class="df-primary-btn"
+        disabled={labelCount === 0}
+        onClick={onPrint}
+      >
+        <Printer size={16} strokeWidth={1.5} aria-hidden="true" />
+        Print {labelCount.toLocaleString()}{" "}
+        {labelCount === 1 ? "label" : "labels"}
+      </button>
 
       <hr />
 

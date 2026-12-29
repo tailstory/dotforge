@@ -1,4 +1,4 @@
-import { Download, FolderOpen, Menu, Sheet } from "lucide-preact";
+import { Download, FolderOpen, Menu, Printer, Sheet } from "lucide-preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   applyTheme,
@@ -16,10 +16,12 @@ export default function MainMenu({
   onDownload,
   onUploadFile,
   onOpenSpreadsheet,
+  onPrint,
 }: {
   onDownload: () => void;
   onUploadFile: (file: File) => void;
   onOpenSpreadsheet: (file: File) => void;
+  onPrint: () => void;
 }) {
   const [theme, setTheme] = useState<ThemeId>("system");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -83,6 +85,16 @@ export default function MainMenu({
         >
           <Download size={16} strokeWidth={1.5} aria-hidden="true" />
           Download .dotforge
+        </button>
+        <button
+          type="button"
+          class="df-menu-item"
+          popovertarget={MENU_ID}
+          popovertargetaction="hide"
+          onClick={onPrint}
+        >
+          <Printer size={16} strokeWidth={1.5} aria-hidden="true" />
+          Print…
         </button>
 
         <hr />

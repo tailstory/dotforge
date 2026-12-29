@@ -23,9 +23,10 @@ export default defineConfig({
   // namespace on preview deploys.
   session: false,
   vite: {
-    // Vite only finds this one while serving the first page, and then restarts
-    // the server under it.
-    ssr: { optimizeDeps: { include: ["preact/devtools"] } },
+    // Vite only finds these while a page is in use, and then restarts the
+    // server or reloads the page under it.
+    optimizeDeps: { include: ["hucre"] },
+    ssr: { optimizeDeps: { include: ["preact", "preact/devtools"] } },
     define: {
       __GIT_COMMIT_HASH__: JSON.stringify(getGitCommitHash()),
     },

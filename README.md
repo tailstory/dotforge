@@ -2,7 +2,7 @@
 
 A label maker that runs in the browser, at [dotforge.tailstory.dev](https://dotforge.tailstory.dev/).
 
-Set the label's size in millimetres, place text on it, and download the result as a `.dotforge` file to open again later. To make many labels at once, open a CSV or Excel file and put its columns on the label as fields, such as `{{Size}}`. The label then shows each row in turn.
+Set the label's size in millimetres, place text on it, and download the result as a `.dotforge` file to open again later. To make many labels at once, open a CSV or Excel file and put its columns on the label as fields, such as `{{Size}}`. The label then shows each row in turn, and printing gives one label per row, or as many as a column says.
 
 Labels and spreadsheets stay on your computer: the editor sends nothing to a server.
 

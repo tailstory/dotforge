@@ -5,7 +5,11 @@ import type {
   TargetedPointerEvent,
 } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
-import type { EditorDocument, EditorElement } from "../lib/dotforge";
+import {
+  type EditorDocument,
+  type EditorElement,
+  elementStyle,
+} from "../lib/dotforge";
 import type { Tool } from "./layout/ShapesToolbar";
 import NumberField from "./NumberField";
 
@@ -217,9 +221,7 @@ export default function ArtboardRenderer({
               }}
               onPointerCancel={() => handleElementPointerCancel(el)}
               style={{
-                left: `${el.x}mm`,
-                top: `${el.y}mm`,
-                fontSize: `${el.fontSize}mm`,
+                ...elementStyle(el),
                 cursor: activeTool === "select" ? "move" : undefined,
               }}
             >

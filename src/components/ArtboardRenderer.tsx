@@ -3,7 +3,7 @@ import type {
   TargetedMouseEvent,
   TargetedPointerEvent,
 } from "preact";
-import { useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import {
   type EditorDocument,
   type EditorElement,
@@ -40,6 +40,13 @@ export default function ArtboardRenderer({
   activeTool: Tool;
 }) {
   const paperRef = useRef<HTMLDivElement | null>(null);
+
+  // Enter places text while the text tool is on, but on a button it presses
+  // that button. Leave the toolbar for the paper so Enter means the label. A
+  // layout effect, so focus has moved before the next key.
+  useLayoutEffect(() => {
+    if (activeTool === "text") paperRef.current?.focus({ preventScroll: true });
+  }, [activeTool]);
 
   /** Millimetres per CSS pixel at the paper's rendered size. */
   function mmPerPx() {
@@ -102,19 +109,24 @@ export default function ArtboardRenderer({
       target.style.top = `${lastY}mm`;
     };
 
-    const handleUp = (ev: PointerEvent) => {
-      target.releasePointerCapture?.(ev.pointerId);
+    const stop = () => {
       target.removeEventListener("pointermove", handleMove);
       target.removeEventListener("pointerup", handleUp);
-      target.removeEventListener("pointercancel", handleUp);
-      if (dragging) {
-        onMoveElement(el.id, lastX, lastY);
-      }
+      target.removeEventListener("pointercancel", handleCancel);
+    };
+    const handleUp = () => {
+      stop();
+      if (dragging) onMoveElement(el.id, lastX, lastY);
+    };
+    const handleCancel = () => {
+      stop();
+      target.style.left = `${el.x}mm`;
+      target.style.top = `${el.y}mm`;
     };
 
     target.addEventListener("pointermove", handleMove);
     target.addEventListener("pointerup", handleUp);
-    target.addEventListener("pointercancel", handleUp);
+    target.addEventListener("pointercancel", handleCancel);
   }
 
   function handleElementKeyDown(
@@ -195,6 +207,7 @@ export default function ArtboardRenderer({
         <div
           ref={paperRef}
           data-testid="artboard-paper"
+          tabIndex={-1}
           class="df-paper"
           style={{
             width: `${doc.width}mm`,

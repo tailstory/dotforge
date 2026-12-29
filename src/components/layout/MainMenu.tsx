@@ -12,8 +12,9 @@ import type { ModuleId } from "../../lib/modules";
 import {
   applyResolvedTheme,
   isThemeId,
+  readTheme,
   resolveTheme,
-  THEME_STORAGE_KEY,
+  saveTheme,
   themeColors,
   themes,
 } from "../../lib/theme";
@@ -41,9 +42,7 @@ export default function MainMenu({
   const [open, setOpen] = useState(false);
   // The saved preference ("system" included), not the resolved theme.
   const [theme, setTheme] = useState(() =>
-    typeof window === "undefined"
-      ? "system"
-      : (localStorage.getItem(THEME_STORAGE_KEY) ?? "system"),
+    typeof window === "undefined" ? "system" : readTheme(),
   );
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -86,7 +85,7 @@ export default function MainMenu({
 
   function applyTheme(t: string) {
     setTheme(t);
-    localStorage.setItem(THEME_STORAGE_KEY, t);
+    saveTheme(t);
     applyResolvedTheme(resolveTheme(t));
   }
 

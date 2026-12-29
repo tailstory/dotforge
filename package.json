@@ -1,13 +1,15 @@
 {
-  "name": "dotforge-web",
+  "name": "dotforge",
+  "private": true,
   "type": "module",
-  "version": "0.1.0",
   "license": "Apache-2.0",
   "scripts": {
     "dev": "astro dev",
     "build": "cf build",
     "preview": "astro preview",
     "astro": "astro",
+    "lint": "biome check .",
+    "format": "biome check --write .",
     "generate-types": "cf workers types",
     "type-check": "npm run generate-types && astro check && tsc",
     "test": "playwright test",

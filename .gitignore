@@ -1,8 +1,7 @@
 # Generated files
 .astro/
-.wrangler/
+.cloudflare/
 dist/
-worker-configuration.d.ts
 
 node_modules/
 

@@ -4,14 +4,16 @@ import type {
   TargetedMouseEvent,
   TargetedPointerEvent,
 } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useContext, useLayoutEffect, useRef } from "preact/hooks";
 import type { EditorDocument, EditorElement } from "../lib/dotforge";
 import { elementStyle } from "../lib/elementStyle";
+import { UnitContext } from "../lib/units";
 import ElementContent from "./ElementContent";
+import LengthField from "./LengthField";
 import type { Tool } from "./layout/ShapesToolbar";
-import NumberField from "./NumberField";
 
 const DRAG_THRESHOLD_PX = 3;
+const PAGE_STEP = { mm: 1, in: 0.05 };
 const NUDGE_MM = 1;
 const NUDGE_LARGE_MM = 5;
 const NUDGE_DIRECTIONS: Record<string, [number, number]> = {
@@ -41,6 +43,7 @@ export default function ArtboardRenderer({
   onAddElement: (x: number, y: number) => void;
   activeTool: Tool;
 }) {
+  const unit = useContext(UnitContext);
   const paperRef = useRef<HTMLDivElement | null>(null);
   /** Where the pointer and the element were when the drag began. */
   const dragRef = useRef<{
@@ -170,27 +173,29 @@ export default function ArtboardRenderer({
         <div class="df-page-size">
           <label htmlFor="df-artboard-width">
             W
-            <NumberField
+            <LengthField
               id="df-artboard-width"
               class="df-input"
               value={doc.width}
               min={1}
+              step={PAGE_STEP}
               max={MAX_DIMENSION_MM}
               onCommit={(v) => onResize(v, doc.height)}
             />
-            <span class="df-sr-only">mm</span>
+            <span class="df-sr-only">{unit}</span>
           </label>
           <label htmlFor="df-artboard-height">
             H
-            <NumberField
+            <LengthField
               id="df-artboard-height"
               class="df-input"
               value={doc.height}
               min={1}
+              step={PAGE_STEP}
               max={MAX_DIMENSION_MM}
               onCommit={(v) => onResize(doc.width, v)}
             />
-            mm
+            {unit}
           </label>
         </div>
         <div

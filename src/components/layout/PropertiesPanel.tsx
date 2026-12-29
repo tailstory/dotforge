@@ -6,9 +6,11 @@ import {
   TextAlignStart,
   Trash2,
 } from "lucide-preact";
+import { useContext } from "preact/hooks";
 import { barcodeFormats } from "../../lib/barcode";
 import type { EditorElement } from "../../lib/dotforge";
-import NumberField from "../NumberField";
+import { UnitContext, type UnitId } from "../../lib/units";
+import LengthField from "../LengthField";
 import ToolbarIcon from "../ToolbarIcon";
 
 const aligns: {
@@ -79,14 +81,14 @@ export default function PropertiesPanel({
             id="df-bar-width"
             label="Narrowest bar"
             value={element.barWidth}
-            step={0.125}
+            step={{ mm: 0.125, in: 0.005 }}
             onCommit={(barWidth) => onChange({ ...element, barWidth })}
           />
           <SizeField
             id="df-bar-height"
             label="Height"
             value={element.height}
-            step={1}
+            step={{ mm: 1, in: 0.05 }}
             onCommit={(height) => onChange({ ...element, height })}
           />
         </>
@@ -134,7 +136,7 @@ function TextFields({
         id="df-font-size"
         label="Font size"
         value={element.fontSize}
-        step={0.1}
+        step={{ mm: 0.1, in: 0.005 }}
         onCommit={(fontSize) => onChange({ ...element, fontSize })}
       />
       <label class="df-check">
@@ -161,7 +163,7 @@ function TextFields({
             id="df-text-width"
             label="Width"
             value={element.width}
-            step={1}
+            step={{ mm: 1, in: 0.05 }}
             onCommit={(width) => onChange({ ...element, width })}
           />
           <div class="df-aligns">
@@ -191,22 +193,22 @@ function SizeField({
   id: string;
   label: string;
   value: number;
-  step: number;
+  step: Record<UnitId, number>;
   onCommit: (value: number) => void;
 }) {
+  const unit = useContext(UnitContext);
   return (
     <label class="df-field df-field-size" htmlFor={id}>
       {label}
       <span class="df-input df-input-affix">
-        <NumberField
+        <LengthField
           id={id}
           value={value}
-          min={Math.min(step, 0.1)}
           step={step}
           live
           onCommit={onCommit}
         />
-        mm
+        {unit}
       </span>
     </label>
   );

@@ -20,6 +20,7 @@ import {
   type Sheet,
   type Spreadsheet,
 } from "../lib/spreadsheet";
+import { readUnit, saveUnit, UnitContext, type UnitId } from "../lib/units";
 import ArtboardRenderer from "./ArtboardRenderer";
 import MainMenu from "./layout/MainMenu";
 import PropertiesPanel from "./layout/PropertiesPanel";
@@ -47,6 +48,11 @@ export default function DocumentEditor({
   const [activeTool, setActiveTool] = useState<Tool>("select");
   const [dirty, setDirty] = useState(false);
   const [fileName, setFileName] = useState(downloadName("untitled"));
+
+  const [unit, setUnit] = useState<UnitId>("mm");
+
+  // The page is built without knowing the saved unit.
+  useEffect(() => setUnit(readUnit()), []);
 
   const [spreadsheet, setSpreadsheet] = useState<OpenSpreadsheet | null>(null);
 
@@ -138,6 +144,11 @@ export default function DocumentEditor({
 
   function handleResize(width: number, height: number) {
     updateDoc((prev) => resizeDocument(prev, width, height));
+  }
+
+  function handleSelectUnit(id: UnitId) {
+    setUnit(id);
+    saveUnit(id);
   }
 
   function handleDownload() {
@@ -259,78 +270,81 @@ export default function DocumentEditor({
   }, [dirty]);
 
   return (
-    <div class="df-editor">
-      <ArtboardRenderer
-        doc={doc}
-        filled={filled}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        onResize={handleResize}
-        onMoveElement={handleMoveElement}
-        onAddElement={handleAddElement}
-        activeTool={activeTool}
-      />
+    <UnitContext.Provider value={unit}>
+      <div class="df-editor">
+        <ArtboardRenderer
+          doc={doc}
+          filled={filled}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          onResize={handleResize}
+          onMoveElement={handleMoveElement}
+          onAddElement={handleAddElement}
+          activeTool={activeTool}
+        />
 
-      <MainMenu
-        onDownload={handleDownload}
-        onUploadFile={handleUploadFile}
-        onOpenSpreadsheet={handleOpenSpreadsheet}
-        onPrint={() => window.print()}
-      />
-
-      <div class="df-float-top-center">
-        <ShapesToolbar activeTool={activeTool} onSelectTool={setActiveTool} />
-        {/* Always rendered so screen readers announce the hint as it changes. */}
-        <div class="df-hint" aria-live="polite">
-          {activeTool !== "select" &&
-            `Click the page to place ${activeTool === "text" ? "text" : "a barcode"}, or press Enter to drop it in the center`}
-        </div>
-      </div>
-
-      {spreadsheet && table && (
-        <SpreadsheetPanel
-          spreadsheet={spreadsheet.file}
-          sheetIndex={spreadsheet.sheetIndex}
-          headerRow={spreadsheet.headerRow}
-          columns={table.columns}
-          missing={documentFields(doc).filter(
-            (name) => !table.columns.includes(name),
-          )}
-          badRows={badRows}
-          rowIndex={spreadsheet.rowIndex}
-          rowCount={table.rows.length}
-          onSelectSheet={(index) => showSheet(spreadsheet.file, index)}
-          onChangeHeaderRow={(index) =>
-            setSpreadsheet({
-              ...spreadsheet,
-              headerRow: index,
-              rowIndex: 0,
-              copiesColumn: null,
-            })
-          }
-          onSelectRow={(index) =>
-            setSpreadsheet({ ...spreadsheet, rowIndex: index })
-          }
-          copiesColumn={copiesColumn}
-          labelCount={labelCount}
-          onSelectCopiesColumn={(name) =>
-            setSpreadsheet({ ...spreadsheet, copiesColumn: name })
-          }
+        <MainMenu
+          onDownload={handleDownload}
+          onUploadFile={handleUploadFile}
+          onOpenSpreadsheet={handleOpenSpreadsheet}
           onPrint={() => window.print()}
-          onInsertField={handleInsertField}
-          onClose={() => setSpreadsheet(null)}
+          onSelectUnit={handleSelectUnit}
         />
-      )}
 
-      {selected && (
-        <PropertiesPanel
-          key={selected.id}
-          element={selected}
-          pageWidth={doc.width}
-          onChange={handleChangeElement}
-          onDelete={() => handleDeleteElement(selected.id)}
-        />
-      )}
-    </div>
+        <div class="df-float-top-center">
+          <ShapesToolbar activeTool={activeTool} onSelectTool={setActiveTool} />
+          {/* Always rendered so screen readers announce the hint as it changes. */}
+          <div class="df-hint" aria-live="polite">
+            {activeTool !== "select" &&
+              `Click the page to place ${activeTool === "text" ? "text" : "a barcode"}, or press Enter to drop it in the center`}
+          </div>
+        </div>
+
+        {spreadsheet && table && (
+          <SpreadsheetPanel
+            spreadsheet={spreadsheet.file}
+            sheetIndex={spreadsheet.sheetIndex}
+            headerRow={spreadsheet.headerRow}
+            columns={table.columns}
+            missing={documentFields(doc).filter(
+              (name) => !table.columns.includes(name),
+            )}
+            badRows={badRows}
+            rowIndex={spreadsheet.rowIndex}
+            rowCount={table.rows.length}
+            onSelectSheet={(index) => showSheet(spreadsheet.file, index)}
+            onChangeHeaderRow={(index) =>
+              setSpreadsheet({
+                ...spreadsheet,
+                headerRow: index,
+                rowIndex: 0,
+                copiesColumn: null,
+              })
+            }
+            onSelectRow={(index) =>
+              setSpreadsheet({ ...spreadsheet, rowIndex: index })
+            }
+            copiesColumn={copiesColumn}
+            labelCount={labelCount}
+            onSelectCopiesColumn={(name) =>
+              setSpreadsheet({ ...spreadsheet, copiesColumn: name })
+            }
+            onPrint={() => window.print()}
+            onInsertField={handleInsertField}
+            onClose={() => setSpreadsheet(null)}
+          />
+        )}
+
+        {selected && (
+          <PropertiesPanel
+            key={selected.id}
+            element={selected}
+            pageWidth={doc.width}
+            onChange={handleChangeElement}
+            onDelete={() => handleDeleteElement(selected.id)}
+          />
+        )}
+      </div>
+    </UnitContext.Provider>
   );
 }

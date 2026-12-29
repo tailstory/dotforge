@@ -5,7 +5,7 @@ import {
   downloadDocument,
   downloadName,
   type EditorDocument,
-  parseDocument,
+  openDocument,
   resizeDocument,
 } from "../lib/dotforge";
 import ArtboardRenderer from "./ArtboardRenderer";
@@ -67,7 +67,7 @@ export default function DocumentEditor({
   async function handleUploadFile(file: File) {
     try {
       const text = await file.text();
-      const loaded = parseDocument(text);
+      const loaded = openDocument(text);
       if (
         dirty &&
         !window.confirm(`Open ${file.name} and lose your unsaved changes?`)

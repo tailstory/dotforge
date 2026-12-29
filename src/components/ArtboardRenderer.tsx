@@ -1,14 +1,11 @@
+import { MAX_DIMENSION_MM } from "@dotforge/core";
 import type {
   TargetedKeyboardEvent,
   TargetedMouseEvent,
   TargetedPointerEvent,
 } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
-import {
-  type EditorDocument,
-  type EditorElement,
-  MAX_DIMENSION_MM,
-} from "../lib/dotforge";
+import type { EditorDocument, EditorElement } from "../lib/dotforge";
 import type { Tool } from "./layout/ShapesToolbar";
 import NumberField from "./NumberField";
 

@@ -1,10 +1,12 @@
-import type { DotforgeDocument, TextElement } from "@dotforge/core";
+import {
+  type DotforgeDocument,
+  parseDocument,
+  serializeDocument,
+  type TextElement,
+} from "@dotforge/core";
 
 export const DOTFORGE_FILE_EXTENSION = ".dotforge";
 export const DOTFORGE_MIME_TYPE = "application/json";
-
-/** Largest artboard dimension (mm) accepted from uploaded files. */
-export const MAX_DIMENSION_MM = 10_000;
 
 /** How much of an element must stay reachable inside the page (mm). */
 const EDGE_MARGIN_MM = 5;
@@ -68,50 +70,11 @@ export function resizeDocument(
   };
 }
 
-function isValidDimension(value: unknown): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isFinite(value) &&
-    value > 0 &&
-    value <= MAX_DIMENSION_MM
-  );
-}
-
-function isValidElement(value: unknown): value is TextElement {
-  if (typeof value !== "object" || value === null) return false;
-  const el = value as Record<string, unknown>;
-  return (
-    el.type === "text" &&
-    typeof el.text === "string" &&
-    typeof el.x === "number" &&
-    Number.isFinite(el.x) &&
-    typeof el.y === "number" &&
-    Number.isFinite(el.y) &&
-    typeof el.fontSize === "number" &&
-    Number.isFinite(el.fontSize) &&
-    el.fontSize > 0
-  );
-}
-
-export function serializeDocument(doc: DotforgeDocument): string {
-  return JSON.stringify(doc, null, 2);
-}
-
-export function parseDocument(text: string): EditorDocument {
-  const doc = JSON.parse(text) as Partial<Record<string, unknown>> | null;
-  if (
-    typeof doc !== "object" ||
-    doc === null ||
-    !isValidDimension(doc.width) ||
-    !isValidDimension(doc.height) ||
-    !Array.isArray(doc.elements) ||
-    !doc.elements.every(isValidElement)
-  ) {
-    throw new Error("Not a valid .dotforge file");
-  }
-  const { width, height } = doc;
+/** Read a file for editing. Throws what is wrong when it is not a label. */
+export function openDocument(text: string): EditorDocument {
+  const doc = parseDocument(text);
   const elements = withIds(doc.elements);
-  return resizeDocument({ ...doc, width, height, elements }, width, height);
+  return resizeDocument({ ...doc, elements }, doc.width, doc.height);
 }
 
 /** The name to save a label under, given the file it was opened from. */

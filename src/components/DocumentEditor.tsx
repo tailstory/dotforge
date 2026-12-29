@@ -326,6 +326,7 @@ export default function DocumentEditor({
         <PropertiesPanel
           key={selected.id}
           element={selected}
+          pageWidth={doc.width}
           onChange={handleChangeElement}
           onDelete={() => handleDeleteElement(selected.id)}
         />

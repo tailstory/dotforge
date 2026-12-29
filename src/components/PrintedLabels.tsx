@@ -1,4 +1,5 @@
-import { type EditorDocument, elementStyle } from "../lib/dotforge";
+import type { EditorDocument } from "../lib/dotforge";
+import { elementStyle } from "../lib/elementStyle";
 import ElementContent from "./ElementContent";
 
 /** Labels laid out for the printer, one to a page of the label's own size. */

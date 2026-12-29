@@ -1,14 +1,34 @@
-import { Trash2 } from "lucide-preact";
+import type { TextElement } from "@dotforge/core";
+import {
+  type LucideIcon,
+  TextAlignCenter,
+  TextAlignEnd,
+  TextAlignStart,
+  Trash2,
+} from "lucide-preact";
 import { barcodeFormats } from "../../lib/barcode";
 import type { EditorElement } from "../../lib/dotforge";
 import NumberField from "../NumberField";
+import ToolbarIcon from "../ToolbarIcon";
+
+const aligns: {
+  id: NonNullable<TextElement["align"]>;
+  label: string;
+  icon: LucideIcon;
+}[] = [
+  { id: "left", label: "Align left", icon: TextAlignStart },
+  { id: "center", label: "Align center", icon: TextAlignCenter },
+  { id: "right", label: "Align right", icon: TextAlignEnd },
+];
 
 export default function PropertiesPanel({
   element,
+  pageWidth,
   onChange,
   onDelete,
 }: {
   element: EditorElement;
+  pageWidth: number;
   onChange: (element: EditorElement) => void;
   onDelete: () => void;
 }) {
@@ -30,12 +50,10 @@ export default function PropertiesPanel({
       </label>
 
       {element.type === "text" ? (
-        <SizeField
-          id="df-font-size"
-          label="Font size"
-          value={element.fontSize}
-          step={0.1}
-          onCommit={(fontSize) => onChange({ ...element, fontSize })}
+        <TextFields
+          element={element}
+          pageWidth={pageWidth}
+          onChange={onChange}
         />
       ) : (
         <>
@@ -88,6 +106,78 @@ export default function PropertiesPanel({
         <kbd class="df-kbd">Del</kbd>
       </button>
     </fieldset>
+  );
+}
+
+function TextFields({
+  element,
+  pageWidth,
+  onChange,
+}: {
+  element: TextElement & { id: string };
+  pageWidth: number;
+  onChange: (element: EditorElement) => void;
+}) {
+  function handleFit(fit: boolean) {
+    // As much room on the right as there is on the left.
+    const width = Math.max(pageWidth - 2 * element.x, pageWidth / 4);
+    if (fit) onChange({ ...element, width });
+    else {
+      const { width: _, align: __, ...rest } = element;
+      onChange(rest as typeof element);
+    }
+  }
+
+  return (
+    <>
+      <SizeField
+        id="df-font-size"
+        label="Font size"
+        value={element.fontSize}
+        step={0.1}
+        onCommit={(fontSize) => onChange({ ...element, fontSize })}
+      />
+      <label class="df-check">
+        <input
+          type="checkbox"
+          checked={element.bold ?? false}
+          onChange={(e) =>
+            onChange({ ...element, bold: e.currentTarget.checked })
+          }
+        />
+        Bold
+      </label>
+      <label class="df-check">
+        <input
+          type="checkbox"
+          checked={element.width !== undefined}
+          onChange={(e) => handleFit(e.currentTarget.checked)}
+        />
+        Fit to a width
+      </label>
+      {element.width !== undefined && (
+        <>
+          <SizeField
+            id="df-text-width"
+            label="Width"
+            value={element.width}
+            step={1}
+            onCommit={(width) => onChange({ ...element, width })}
+          />
+          <div class="df-aligns">
+            {aligns.map(({ id, label, icon }) => (
+              <ToolbarIcon
+                key={id}
+                label={label}
+                icon={icon}
+                active={(element.align ?? "left") === id}
+                onClick={() => onChange({ ...element, align: id })}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </>
   );
 }
 

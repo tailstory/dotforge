@@ -40,6 +40,14 @@ export default function ArtboardRenderer({
   activeTool: Tool;
 }) {
   const paperRef = useRef<HTMLDivElement | null>(null);
+  /** Where the pointer and the element were when the drag began. */
+  const dragRef = useRef<{
+    clientX: number;
+    clientY: number;
+    x: number;
+    y: number;
+    moved: boolean;
+  } | null>(null);
 
   // Enter places text while the text tool is on, but on a button it presses
   // that button. Leave the toolbar for the paper so Enter means the label. A
@@ -80,53 +88,40 @@ export default function ArtboardRenderer({
   ) {
     if (e.button !== 0) return;
     if (activeTool !== "select") return;
-    e.stopPropagation();
     onSelect(el.id);
-    const target = e.currentTarget;
-    target.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      clientX: e.clientX,
+      clientY: e.clientY,
+      x: el.x,
+      y: el.y,
+      moved: false,
+    };
+  }
 
-    const startClientX = e.clientX;
-    const startClientY = e.clientY;
+  function handleElementPointerMove(
+    e: TargetedPointerEvent<HTMLDivElement>,
+    el: EditorElement,
+  ) {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = e.clientX - drag.clientX;
+    const dy = e.clientY - drag.clientY;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+    drag.moved = true;
     const scale = mmPerPx();
-    let dragging = false;
-    let lastX = el.x;
-    let lastY = el.y;
+    const { x, y } = clampPosition(
+      drag.x + dx * scale,
+      drag.y + dy * scale,
+      e.currentTarget,
+    );
+    onMoveElement(el.id, x, y);
+  }
 
-    const handleMove = (ev: PointerEvent) => {
-      const dx = ev.clientX - startClientX;
-      const dy = ev.clientY - startClientY;
-      if (!dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) {
-        return;
-      }
-      dragging = true;
-      const next = clampPosition(el.x + dx * scale, el.y + dy * scale, target);
-      lastX = next.x;
-      lastY = next.y;
-      // Write straight to the node during the drag; the document state is
-      // committed once on pointerup, so the tree re-renders once per drag
-      // instead of once per pointermove.
-      target.style.left = `${lastX}mm`;
-      target.style.top = `${lastY}mm`;
-    };
-
-    const stop = () => {
-      target.removeEventListener("pointermove", handleMove);
-      target.removeEventListener("pointerup", handleUp);
-      target.removeEventListener("pointercancel", handleCancel);
-    };
-    const handleUp = () => {
-      stop();
-      if (dragging) onMoveElement(el.id, lastX, lastY);
-    };
-    const handleCancel = () => {
-      stop();
-      target.style.left = `${el.x}mm`;
-      target.style.top = `${el.y}mm`;
-    };
-
-    target.addEventListener("pointermove", handleMove);
-    target.addEventListener("pointerup", handleUp);
-    target.addEventListener("pointercancel", handleCancel);
+  function handleElementPointerCancel(el: EditorElement) {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (drag?.moved) onMoveElement(el.id, drag.x, drag.y);
   }
 
   function handleElementKeyDown(
@@ -153,30 +148,23 @@ export default function ArtboardRenderer({
     onMoveElement(el.id, next.x, next.y);
   }
 
-  function handlePaperClick(e: TargetedMouseEvent<HTMLDivElement>) {
-    // The paper owns every click that lands on it; without this, the click
-    // would reach the canvas handler and immediately deselect what was just
-    // selected or created.
-    e.stopPropagation();
-    if (activeTool === "text") {
-      // Clicks on elements fall through to here in text mode, so text can
-      // be placed on top of existing elements.
+  function handleCanvasClick(e: TargetedMouseEvent<HTMLDivElement>) {
+    const target = e.target as Element;
+    if (activeTool === "text" && paperRef.current?.contains(target)) {
+      // On an element too, so text can go on top of existing text.
       const { x, y } = clientToMm(e.clientX, e.clientY);
       onAddTextElement(x, y);
-    } else {
-      // In select mode elements keep their own clicks: this hit bare paper.
+    } else if (!target.closest(".df-element, .df-page-size")) {
       onSelect(null);
     }
   }
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Deselect-on-background-click is a pointer affordance; Escape provides the keyboard route (DocumentEditor).
-    // biome-ignore lint/a11y/noStaticElementInteractions: Deselect-on-background-click is a pointer affordance; Escape provides the keyboard route (DocumentEditor).
-    <div class="df-canvas" onClick={() => onSelect(null)}>
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Enter and Escape do the same from the keyboard (DocumentEditor).
+    // biome-ignore lint/a11y/noStaticElementInteractions: Enter and Escape do the same from the keyboard (DocumentEditor).
+    <div class="df-canvas" onClick={handleCanvasClick}>
       <div class="df-stage">
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: stopPropagation prevents canvas deselect when interacting with size inputs. */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: stopPropagation prevents canvas deselect when interacting with size inputs. */}
-        <div class="df-page-size" onClick={(e) => e.stopPropagation()}>
+        <div class="df-page-size">
           <label htmlFor="df-artboard-width">
             W
             <NumberField
@@ -202,8 +190,6 @@ export default function ArtboardRenderer({
             mm
           </label>
         </div>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: Text placement by click has a keyboard route (Enter places at paper center, handled in DocumentEditor). */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: Text placement by click has a keyboard route (Enter places at paper center, handled in DocumentEditor). */}
         <div
           ref={paperRef}
           data-testid="artboard-paper"
@@ -214,7 +200,6 @@ export default function ArtboardRenderer({
             height: `${doc.height}mm`,
             cursor: activeTool === "text" ? "crosshair" : undefined,
           }}
-          onClick={handlePaperClick}
         >
           {doc.elements.map((el) => (
             // biome-ignore lint/a11y/useSemanticElements: A native button cannot host mm-positioned, draggable artboard content; role="button" + tabIndex + key handlers provide the equivalent semantics.
@@ -226,11 +211,11 @@ export default function ArtboardRenderer({
               class={`df-element${selectedId === el.id ? " is-selected" : ""}`}
               onPointerDown={(e) => handleElementPointerDown(e, el)}
               onKeyDown={(e) => handleElementKeyDown(e, el)}
-              onClick={(e) => {
-                // In select mode the element owns the click; in text mode it
-                // falls through to the paper.
-                if (activeTool === "select") e.stopPropagation();
+              onPointerMove={(e) => handleElementPointerMove(e, el)}
+              onPointerUp={() => {
+                dragRef.current = null;
               }}
+              onPointerCancel={() => handleElementPointerCancel(el)}
               style={{
                 left: `${el.x}mm`,
                 top: `${el.y}mm`,

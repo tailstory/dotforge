@@ -1,18 +1,6 @@
-export type ThemeId = "light" | "dark" | "solarized" | "neon";
-
 export const THEME_STORAGE_KEY = "dotforge-theme";
 
-/**
- * Each theme's canvas color (--bg in themes.css): the browser-chrome theme
- * color, and the halves of the "System" swatch.
- */
-export const themeColors: Record<ThemeId, string> = {
-  light: "#f4f4f2",
-  dark: "#141414",
-  solarized: "#eee8d5",
-  neon: "#0a0e27",
-};
-
+/** Each id but "system" has a class in themes.css. */
 export const themes = [
   { id: "system", label: "System" },
   { id: "light", label: "Light" },
@@ -21,46 +9,37 @@ export const themes = [
   { id: "neon", label: "Neon" },
 ] as const;
 
-export function isThemeId(value: string): value is ThemeId {
-  // Own-property check: `in` would accept inherited keys like "toString".
-  return Object.hasOwn(themeColors, value);
-}
+export type ThemeId = (typeof themes)[number]["id"];
 
-/** The saved preference. Reading it throws when site storage is blocked. */
-export function readTheme(): string {
+/** The saved theme. Reading it throws when site storage is blocked. */
+export function readTheme(): ThemeId {
   try {
-    return localStorage.getItem(THEME_STORAGE_KEY) ?? "system";
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    return themes.find(({ id }) => id === saved)?.id ?? "system";
   } catch {
     return "system";
   }
 }
 
 /** Without site storage the choice lasts until the page closes. */
-export function saveTheme(theme: string) {
+export function saveTheme(theme: ThemeId) {
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {}
 }
 
-/**
- * Resolve a stored preference to a concrete theme. "system" and any
- * unknown/stale value fall back to the OS preference.
- */
-export function resolveTheme(theme: string): ThemeId {
-  if (isThemeId(theme)) return theme;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
+/** The script in BaseLayout.astro sets the same class before the first paint. */
+export function applyTheme(theme: ThemeId) {
+  document.documentElement.className = `theme-${theme}`;
+  matchBrowserColor();
 }
 
-/**
- * Apply a resolved theme to the document: root class plus the browser-chrome
- * theme color. The pre-paint bootstrap in BaseLayout.astro mirrors this logic
- * inline (it runs before modules can load), so keep the two in sync.
- */
-export function applyResolvedTheme(resolved: ThemeId) {
-  document.documentElement.className = `theme-${resolved}`;
+/** Color the browser's own bar like the page behind the editor. */
+export function matchBrowserColor() {
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", themeColors[resolved]);
+    ?.setAttribute(
+      "content",
+      getComputedStyle(document.documentElement).backgroundColor,
+    );
 }

@@ -5,40 +5,32 @@
    Themes are plain classes rather than html-only selectors so any element
    can wear one: the main menu's swatches do, to paint with their theme's
    own --bg and --accent. */
+/* Light and dark share one list, and color-scheme picks the side. Without a
+   choice that is the system's. */
 :root,
-.theme-light {
-  color-scheme: light;
-  --bg: #f4f4f2;
-  --panel: #ffffff;
-  --panel-border: #e3e3df;
-  --button-hover: #f0f0ed;
-  --icon: #4a4a46;
-  --icon-hover: #1b1b18;
-  --text: #1b1b18;
-  --muted: #6b6b65;
-  --field: rgb(0 0 0 / 5%);
-  --accent: #3a5bd9;
-  --accent-soft: #e7ebfa;
-  --danger: #b93a2e;
+.theme-light,
+.theme-dark {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f4f2, #141414);
+  --panel: light-dark(#ffffff, #1e1e1f);
+  --panel-border: light-dark(#e3e3df, #2e2e30);
+  --button-hover: light-dark(#f0f0ed, #2a2a2c);
+  --icon: light-dark(#4a4a46, #c8c8c4);
+  --icon-hover: light-dark(#1b1b18, #ffffff);
+  --text: light-dark(#1b1b18, #ececea);
+  --muted: light-dark(#6b6b65, #9a9a95);
+  --field: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 6%));
+  --accent: light-dark(#3a5bd9, #9cb0ff);
+  --accent-soft: light-dark(#e7ebfa, #28304f);
+  --danger: light-dark(#b93a2e, #ff8a80);
   /* Drawn on the always-white paper, so it must read on white. */
   --selection: #3a5bd9;
 }
-
+.theme-light {
+  color-scheme: light;
+}
 .theme-dark {
   color-scheme: dark;
-  --bg: #141414;
-  --panel: #1e1e1f;
-  --panel-border: #2e2e30;
-  --button-hover: #2a2a2c;
-  --icon: #c8c8c4;
-  --icon-hover: #ffffff;
-  --text: #ececea;
-  --muted: #9a9a95;
-  --field: rgb(255 255 255 / 6%);
-  --accent: #9cb0ff;
-  --accent-soft: #28304f;
-  --danger: #ff8a80;
-  --selection: #3a5bd9;
 }
 
 .theme-solarized {

@@ -11,12 +11,14 @@
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+}
 body {
   margin: 0;
   overflow: hidden;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 13px;
-  background: var(--bg);
   color: var(--text);
 }
 
@@ -76,10 +78,6 @@ input {
   transition-property: background-color, color, border-color;
   transition-duration: 0.25s;
 }
-.no-transition,
-.no-transition * {
-  transition: none;
-}
 
 .df-sr-only {
   position: absolute;
@@ -123,7 +121,7 @@ input {
   justify-content: center;
   color: var(--icon);
 }
-.df-toolbar-btn[aria-expanded="true"] {
+.df-menu-trigger:has(+ :popover-open) .df-toolbar-btn {
   background: var(--button-hover);
   color: var(--icon-hover);
 }
@@ -137,14 +135,17 @@ input {
   stroke-width: 2;
 }
 
-/* Main menu dropdown. */
+/* Main menu dropdown, 8px under its trigger's island. */
 .df-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
+  inset: calc(var(--inset) + var(--hit) + 18px) auto auto var(--inset);
   min-width: 248px;
+  margin: 0;
   padding: 6px;
   flex-direction: column;
+  color: inherit;
+}
+.df-menu:not(:popover-open) {
+  display: none;
 }
 .df-menu hr {
   margin: 4px;
@@ -159,10 +160,6 @@ input {
 }
 .df-menu-item > svg {
   color: var(--icon);
-}
-.df-menu-item > .df-menu-check {
-  margin-left: auto;
-  color: var(--accent);
 }
 .df-menu-label {
   display: flex;
@@ -179,9 +176,19 @@ input {
   gap: 4px;
   padding: 0 6px 4px;
 }
-/* The selected ring, resolved on the button: inside the swatch, its theme
+.df-swatch-btn {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.df-swatch-btn:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* The selected ring, resolved on the label: inside the swatch, its theme
    class would repaint the ring in that theme's colors. */
-.df-swatch-btn[aria-checked="true"] {
+.df-swatch-btn:has(:checked) {
   --ring: 0 0 0 3px var(--panel), 0 0 0 4.5px var(--accent);
 }
 .df-swatch {
@@ -194,6 +201,19 @@ input {
   box-shadow:
     inset 0 0 0 1px rgb(0 0 0 / 14%),
     var(--ring, 0 0 #0000);
+}
+/* System is half light, half dark. */
+.df-swatch-system {
+  position: relative;
+  overflow: hidden;
+}
+.df-swatch-half {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+}
+.df-swatch-half.theme-dark {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 .df-swatch-dot {
   width: 6px;
@@ -226,7 +246,7 @@ input {
   display: flex;
   height: 100%;
   overflow: auto;
-  /* Repeats the body's, but an opaque scroller keeps subpixel text. */
+  /* Repeats the page's, but an opaque scroller keeps subpixel text. */
   background: var(--bg);
 }
 .df-stage {

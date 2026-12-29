@@ -82,7 +82,8 @@ export function resizeDocument(
 /** Read a file for editing. Throws what is wrong when it is not a label. */
 export function openDocument(text: string): EditorDocument {
   const doc = parseDocument(text);
-  const elements = withIds(doc.elements);
+  // Text is all the editor draws.
+  const elements = withIds(doc.elements as TextElement[]);
   return resizeDocument({ ...doc, elements }, doc.width, doc.height);
 }
 

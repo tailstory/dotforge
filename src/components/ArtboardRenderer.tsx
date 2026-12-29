@@ -3,7 +3,7 @@ import type {
   TargetedMouseEvent,
   TargetedPointerEvent,
 } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import {
   type EditorDocument,
   type EditorElement,
@@ -42,8 +42,9 @@ export default function ArtboardRenderer({
   const paperRef = useRef<HTMLDivElement | null>(null);
 
   // Enter places text while the text tool is on, but on a button it presses
-  // that button. Leave the toolbar for the paper so Enter means the label.
-  useEffect(() => {
+  // that button. Leave the toolbar for the paper so Enter means the label. A
+  // layout effect, so focus has moved before the next key.
+  useLayoutEffect(() => {
     if (activeTool === "text") paperRef.current?.focus({ preventScroll: true });
   }, [activeTool]);
 

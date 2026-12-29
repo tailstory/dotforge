@@ -17,6 +17,7 @@ npm run build
 - `src/components/DocumentEditor.tsx` holds the open label and every change to it. The components around it draw it and report what was done.
 - `src/lib/dotforge.ts` creates, reads and saves labels.
 - `src/components/PrintedLabels.tsx` is what the printer gets.
+- `src/lib/barcode.ts` draws barcodes and says when a value cannot be one.
 - `src/lib/spreadsheet.ts` reads a CSV or Excel file into rows of text.
 - `src/lib/theme.ts` and `src/styles/themes.css` are the themes.
 - `tests/` drives the editor in a browser.

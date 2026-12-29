@@ -1,5 +1,5 @@
-import type { TextElement } from "@dotforge/core";
 import { Trash2 } from "lucide-preact";
+import { barcodeFormats } from "../../lib/barcode";
 import type { EditorElement } from "../../lib/dotforge";
 import NumberField from "../NumberField";
 
@@ -9,35 +9,70 @@ export default function PropertiesPanel({
   onDelete,
 }: {
   element: EditorElement;
-  onChange: (patch: Partial<TextElement>) => void;
+  onChange: (element: EditorElement) => void;
   onDelete: () => void;
 }) {
   return (
-    <fieldset aria-label="Text properties" class="df-panel df-props-panel">
+    <fieldset
+      aria-label={
+        element.type === "text" ? "Text properties" : "Barcode properties"
+      }
+      class="df-panel df-props-panel"
+    >
       <label class="df-field df-field-text">
         Text
         <input
           type="text"
           class="df-input"
           value={element.text}
-          onInput={(e) => onChange({ text: e.currentTarget.value })}
+          onInput={(e) => onChange({ ...element, text: e.currentTarget.value })}
         />
       </label>
 
-      <label class="df-field df-field-size" htmlFor="df-font-size">
-        Font size
-        <span class="df-input df-input-affix">
-          <NumberField
-            id="df-font-size"
-            value={element.fontSize}
-            min={0.1}
-            step={0.1}
-            live
-            onCommit={(next) => onChange({ fontSize: next })}
+      {element.type === "text" ? (
+        <SizeField
+          id="df-font-size"
+          label="Font size"
+          value={element.fontSize}
+          step={0.1}
+          onCommit={(fontSize) => onChange({ ...element, fontSize })}
+        />
+      ) : (
+        <>
+          <label class="df-field df-field-size">
+            Type
+            <select
+              class="df-input"
+              value={element.format}
+              onChange={(e) => {
+                const chosen = e.currentTarget.value;
+                const format = barcodeFormats.find(({ id }) => id === chosen);
+                if (format) onChange({ ...element, format: format.id });
+              }}
+            >
+              {barcodeFormats.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <SizeField
+            id="df-bar-width"
+            label="Narrowest bar"
+            value={element.barWidth}
+            step={0.125}
+            onCommit={(barWidth) => onChange({ ...element, barWidth })}
           />
-          mm
-        </span>
-      </label>
+          <SizeField
+            id="df-bar-height"
+            label="Height"
+            value={element.height}
+            step={1}
+            onCommit={(height) => onChange({ ...element, height })}
+          />
+        </>
+      )}
 
       <hr />
 
@@ -53,5 +88,36 @@ export default function PropertiesPanel({
         <kbd class="df-kbd">Del</kbd>
       </button>
     </fieldset>
+  );
+}
+
+function SizeField({
+  id,
+  label,
+  value,
+  step,
+  onCommit,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  step: number;
+  onCommit: (value: number) => void;
+}) {
+  return (
+    <label class="df-field df-field-size" htmlFor={id}>
+      {label}
+      <span class="df-input df-input-affix">
+        <NumberField
+          id={id}
+          value={value}
+          min={Math.min(step, 0.1)}
+          step={step}
+          live
+          onCommit={onCommit}
+        />
+        mm
+      </span>
+    </label>
   );
 }

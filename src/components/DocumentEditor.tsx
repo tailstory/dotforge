@@ -1,11 +1,14 @@
-import { documentFields, fillDocument, type TextElement } from "@dotforge/core";
+import { documentFields, fillDocument } from "@dotforge/core";
 import { render } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { hasBadBarcode } from "../lib/barcode";
 import {
+  createBarcodeElement,
   createTextElement,
   downloadDocument,
   downloadName,
   type EditorDocument,
+  type EditorElement,
   openDocument,
   resizeDocument,
 } from "../lib/dotforge";
@@ -70,6 +73,15 @@ export default function DocumentEditor({
     );
   }
 
+  // A bad value has no barcode, so look at every row before any is printed.
+  const badRows = useMemo(
+    () =>
+      (table?.rows ?? []).flatMap((values, i) =>
+        fillDocument(doc, values).elements.some(hasBadBarcode) ? [i] : [],
+      ),
+    [doc, table],
+  );
+
   const selected = doc.elements.find((el) => el.id === selectedId) ?? null;
 
   function updateDoc(updater: (prev: EditorDocument) => EditorDocument) {
@@ -77,11 +89,20 @@ export default function DocumentEditor({
     setDirty(true);
   }
 
-  function handleChangeElement(id: string, patch: Partial<TextElement>) {
+  function handleChangeElement(changed: EditorElement) {
     updateDoc((prev) => ({
       ...prev,
       elements: prev.elements.map((el) =>
-        el.id === id ? { ...el, ...patch } : el,
+        el.id === changed.id ? changed : el,
+      ),
+    }));
+  }
+
+  function handleMoveElement(id: string, x: number, y: number) {
+    updateDoc((prev) => ({
+      ...prev,
+      elements: prev.elements.map((el) =>
+        el.id === id ? { ...el, x, y } : el,
       ),
     }));
   }
@@ -94,8 +115,10 @@ export default function DocumentEditor({
     setSelectedId((current) => (current === id ? null : current));
   }
 
-  function handleAddTextElement(x: number, y: number, text?: string) {
-    const newEl = createTextElement(x, y, text);
+  function handleAddElement(x: number, y: number, text?: string) {
+    const create =
+      activeTool === "barcode" ? createBarcodeElement : createTextElement;
+    const newEl = create(x, y, text);
     updateDoc((prev) => ({ ...prev, elements: [...prev.elements, newEl] }));
     setSelectedId(newEl.id);
     setActiveTool("select");
@@ -104,10 +127,12 @@ export default function DocumentEditor({
   function handleInsertField(name: string) {
     const field = `{{${name}}}`;
     if (selected) {
-      const text = selected.text === "" ? field : `${selected.text} ${field}`;
-      handleChangeElement(selected.id, { text });
+      // Text can hold several, but a barcode is one value.
+      const joins = selected.type === "text" && selected.text !== "";
+      const text = joins ? `${selected.text} ${field}` : field;
+      handleChangeElement({ ...selected, text });
     } else {
-      handleAddTextElement(doc.width / 2, doc.height / 2, field);
+      handleAddElement(doc.width / 2, doc.height / 2, field);
     }
   }
 
@@ -178,12 +203,12 @@ export default function DocumentEditor({
     }
     if (
       e.key === "Enter" &&
-      activeTool === "text" &&
+      activeTool !== "select" &&
       !target?.closest("button, a")
     ) {
-      // Keyboard route for placing text: drop it at the paper center.
+      // Keyboard route for placing: drop it at the paper center.
       e.preventDefault();
-      handleAddTextElement(doc.width / 2, doc.height / 2);
+      handleAddElement(doc.width / 2, doc.height / 2);
       return;
     }
     if ((e.key === "Delete" || e.key === "Backspace") && selectedId) {
@@ -241,8 +266,8 @@ export default function DocumentEditor({
         selectedId={selectedId}
         onSelect={setSelectedId}
         onResize={handleResize}
-        onMoveElement={(id, x, y) => handleChangeElement(id, { x, y })}
-        onAddTextElement={handleAddTextElement}
+        onMoveElement={handleMoveElement}
+        onAddElement={handleAddElement}
         activeTool={activeTool}
       />
 
@@ -257,8 +282,8 @@ export default function DocumentEditor({
         <ShapesToolbar activeTool={activeTool} onSelectTool={setActiveTool} />
         {/* Always rendered so screen readers announce the hint as it changes. */}
         <div class="df-hint" aria-live="polite">
-          {activeTool === "text" &&
-            "Click the page to place text, or press Enter to drop it in the center"}
+          {activeTool !== "select" &&
+            `Click the page to place ${activeTool === "text" ? "text" : "a barcode"}, or press Enter to drop it in the center`}
         </div>
       </div>
 
@@ -271,6 +296,7 @@ export default function DocumentEditor({
           missing={documentFields(doc).filter(
             (name) => !table.columns.includes(name),
           )}
+          badRows={badRows}
           rowIndex={spreadsheet.rowIndex}
           rowCount={table.rows.length}
           onSelectSheet={(index) => showSheet(spreadsheet.file, index)}
@@ -300,7 +326,7 @@ export default function DocumentEditor({
         <PropertiesPanel
           key={selected.id}
           element={selected}
-          onChange={(patch) => handleChangeElement(selected.id, patch)}
+          onChange={handleChangeElement}
           onDelete={() => handleDeleteElement(selected.id)}
         />
       )}

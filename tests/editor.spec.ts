@@ -34,8 +34,13 @@ function menuItem(page: Page, name: string) {
   return page.getByRole("button", { name });
 }
 
+// Astro's dev toolbar, outside the island, has a "Menu" button too.
+function menuButton(page: Page) {
+  return page.locator("astro-island").getByRole("button", { name: "Menu" });
+}
+
 async function openMenu(page: Page) {
-  await page.getByRole("button", { name: "Menu" }).click();
+  await menuButton(page).click();
   await expect(menuItem(page, "Open…")).toBeVisible();
 }
 
@@ -304,7 +309,7 @@ test("text tool shows a placement hint", async ({ page }) => {
 });
 
 test("main menu is keyboard operable", async ({ page }) => {
-  const trigger = page.getByRole("button", { name: "Menu" });
+  const trigger = menuButton(page);
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(menuItem(page, "Open…")).toBeFocused();
@@ -417,7 +422,7 @@ test("Enter places text once the text tool is on", async ({ page }) => {
 
 test("Enter presses a button while the text tool is on", async ({ page }) => {
   await textTool(page).click();
-  await page.getByRole("button", { name: "Menu" }).focus();
+  await menuButton(page).focus();
   await page.keyboard.press("Enter");
   await expect(menuItem(page, "Download .dotforge")).toBeVisible();
   await expect(

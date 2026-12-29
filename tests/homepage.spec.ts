@@ -12,7 +12,9 @@ test("document editor is present", async ({ page }) => {
 
   // The main menu, the select tool and the rendered sample document prove
   // the DocumentEditor component actually mounted
-  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+  await expect(
+    page.locator("astro-island").getByRole("button", { name: "Menu" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Select", exact: true }),
   ).toBeVisible();
